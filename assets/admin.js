@@ -156,6 +156,28 @@ function linkEditor(item, list, inSecret) {
   );
 }
 
+function unlockForm(g, note) {
+  const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'off', placeholder: '••••' });
+  const msg = h('small', { class: 'err', 'aria-live': 'polite' });
+  const go = async () => {
+    msg.textContent = 'Verificando…';
+    const data = await unseal(g.vault, pin.value);
+    if (!data) { msg.textContent = 'PIN incorrecto.'; return; }
+    store.draftGroups[g.id] = data.items || [];
+    groupPins[g.id] = pin.value;
+    if (pendingDrop && pendingDrop.target === g.id) {
+      const { item, fromList } = pendingDrop; pendingDrop = null;
+      moveItem(item, fromList, g.id);
+      toast(`"${item.title}" se añadió a ${g.title}`);
+    } else { render(); paint(); }
+  };
+  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  return h('div', { class: 'vault-note' },
+    h('p', { html: `${I.lock(16)} ${note}` }),
+    h('div', { class: 'th-url' }, pin, btn('Ver enlaces', go)), msg);
+}
+
+/** Ajustes del grupo (se muestran al abrir la fila del grupo). */
 function groupEditor(g) {
   const unlocked = !g.locked || store.draftGroups[g.id];
   const box = h('div', { class: 'ed-form' },
@@ -163,26 +185,7 @@ function groupEditor(g) {
     field('Descripción corta', area(g.desc, (v) => { g.desc = v; change(); })),
     thumbEditor(g, { name: g.id })
   );
-  if (!unlocked) {
-    const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'off', placeholder: '••••' });
-    const msg = h('small', { class: 'err', 'aria-live': 'polite' });
-    box.append(h('div', { class: 'vault-note' },
-      h('p', { html: `${I.lock(16)} El contenido de este grupo está cifrado. Ingresa su PIN para ver y editar sus enlaces.` }),
-      h('div', { class: 'th-url' }, pin, btn('Desbloquear', async () => {
-        msg.textContent = 'Verificando…';
-        const data = await unseal(g.vault, pin.value);
-        if (!data) { msg.textContent = 'PIN incorrecto.'; return; }
-        store.draftGroups[g.id] = data.items || [];
-        groupPins[g.id] = pin.value;
-        if (pendingDrop && pendingDrop.target === g.id) {
-          const { item, fromList } = pendingDrop; pendingDrop = null;
-          moveItem(item, fromList, g.id);
-          toast(`"${item.title}" se añadió a ${g.title}`);
-        } else paint();
-      })), msg));
-    return box;
-  }
-  // protección con PIN
+  if (!unlocked) return box;
   const pinInput = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'new-password', placeholder: g.locked && groupPins[g.id] ? 'Vacío = mantener el PIN actual' : 'Escribe el PIN (4 a 8 dígitos)',
     oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); g._newPin = e.target.value; dirty = true; } });
   box.append(
@@ -191,15 +194,21 @@ function groupEditor(g) {
       else { g.locked = false; g.items = store.draftGroups[g.id] || []; delete store.draftGroups[g.id]; delete g.vault; delete g._newPin; }
       change(true);
     } }), 'Pedir PIN para abrir este grupo'),
-    g.locked ? field(groupPins[g.id] ? 'Cambiar PIN' : 'PIN del grupo', pinInput, 'Al publicar, los enlaces del grupo se guardan cifrados con este PIN.') : null
+    g.locked ? field(groupPins[g.id] ? 'Cambiar PIN' : 'PIN del grupo', pinInput, 'Al guardar, los enlaces del grupo se guardan cifrados con este PIN.') : null
   );
-  const kids = childList(g);
-  box.append(h('div', { class: 'ed-sub' },
-    h('p', { class: 'lbl' }, `Enlaces dentro del grupo (${kids.length})`),
-    h('ul', { class: 'ed-list' }, kids.map((k, i) => row(k, i, kids, !!g.locked))),
-    btn(h('span', { html: I.plus(16) + ' Agregar enlace al grupo' }), () => { const n = { id: uid('l'), type: 'link', title: 'Nuevo enlace', url: '', desc: '', thumb: '' }; kids.push(n); openId = n.id; change(true); }, 'abtn abtn--ghost')
-  ));
   return box;
+}
+
+/** Enlaces del grupo: siempre visibles debajo del grupo. */
+function groupChildren(g) {
+  if (g.locked && !store.draftGroups[g.id]) {
+    return h('div', { class: 'ed-kids' }, unlockForm(g, 'Escribe el PIN del grupo para ver y editar sus enlaces aquí.'));
+  }
+  const kids = childList(g);
+  return h('div', { class: 'ed-kids' },
+    h('ul', { class: 'ed-list' }, kids.length ? kids.map((k, i) => row(k, i, kids, !!g.locked)) : h('li', { class: 'ed-empty' }, 'Arrastra un enlace aquí o agrégalo con el botón.')),
+    btn(h('span', { html: I.plus(16) + ' Agregar enlace al grupo' }), () => { const n = { id: uid('l'), type: 'link', title: 'Nuevo enlace', url: '', desc: '', thumb: '' }; kids.push(n); openId = n.id; change(true); }, 'abtn abtn--ghost')
+  );
 }
 
 function row(item, i, list, inSecret = false) {
@@ -211,7 +220,7 @@ function row(item, i, list, inSecret = false) {
       h('span', { class: 'ed-thumb' }, src ? h('img', { src, alt: '' }) : h('span', { html: item.type === 'group' ? I.layers(16) : I.image(16) })),
       h('button', { type: 'button', class: 'ed-title', 'aria-expanded': String(isOpen), onclick: () => { openId = isOpen ? null : item.id; paint(); } },
         h('strong', {}, item.title || 'Sin título'),
-        h('small', {}, item.type === 'group' ? (item.locked ? 'Grupo con PIN' : `Grupo · ${(item.items || []).length} enlaces`) : (item.url || 'Falta el enlace'))
+        h('small', {}, item.type === 'group' ? `${item.locked ? 'Grupo con PIN' : 'Grupo'}${childList(item) ? ` · ${childList(item).length} enlaces` : ''}` : (item.url || 'Falta el enlace'))
       ),
       h('div', { class: 'ed-tools' },
         iconBtn(I.up(16), 'Subir', () => moveIn(list, i, -1), { disabled: i === 0 }),
@@ -223,7 +232,8 @@ function row(item, i, list, inSecret = false) {
       )
     )
   );
-  if (isOpen) li.append(item.type === 'group' ? groupEditor(item) : linkEditor(item, list, inSecret));
+  if (item.type === 'group') { if (isOpen) li.append(groupEditor(item)); li.append(groupChildren(item)); }
+  else if (isOpen) li.append(linkEditor(item, list, inSecret));
   return li;
 }
 /* ---------- arrastrar y soltar (mouse y dedo) ---------- */
@@ -583,6 +593,16 @@ export function openEditor(api) {
   }
   setState(dirty ? 'Cambios sin guardar' : 'Sin cambios', dirty);
   $('#ed-save').onclick = save;
+  // grupos que ya abriste con su PIN en esta sesión: mostrar sus enlaces sin pedirlo otra vez
+  (async () => {
+    let any = false;
+    for (const g of draft.items) {
+      if (g.type !== 'group' || !g.locked || store.draftGroups[g.id] || !groupPins[g.id] || !g.vault) continue;
+      const data = await unseal(g.vault, groupPins[g.id]);
+      if (data) { store.draftGroups[g.id] = data.items || []; any = true; }
+    }
+    if (any) paint();
+  })();
   document.querySelectorAll('#editor [role=tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; paint(); }));
   $('#admin-btn span').textContent = 'Editar';
   paint();
