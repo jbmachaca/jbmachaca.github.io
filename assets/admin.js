@@ -1,5 +1,5 @@
 // Panel de administración: editar enlaces, miniaturas, perfil y redes, y publicar al repositorio.
-import { store, render, resolveImg } from './app.js';
+let store, render, resolveImg; // los entrega app.js al abrir el editor
 import { seal, unseal, makeHash } from './crypto.js';
 import { BRANDS, brandIcon, I } from './icons.js';
 
@@ -438,7 +438,8 @@ function paint() {
   document.querySelectorAll('#editor [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
 }
 
-export function openEditor() {
+export function openEditor(api) {
+  ({ store, render, resolveImg } = api);
   const dlg = $('#editor');
   if (!published) {
     published = clone(store.cfg);

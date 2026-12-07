@@ -12,6 +12,7 @@ export const store = {
   draftGroups: {}, // grupos protegidos desbloqueados en el editor: id -> items
 };
 const SS_PIN = 'enlaces:pins';
+const VER = new URL(import.meta.url).searchParams.get('v') || '1';
 
 export const resolveImg = (src) => (src && store.pending[src]) || src || '';
 
@@ -187,8 +188,8 @@ async function openAdmin() {
   form.user.focus();
 }
 async function startEditor() {
-  const m = await import('./admin.js');
-  m.openEditor();
+  const m = await import(`./admin.js?v=${VER}`);
+  m.openEditor({ store, render, resolveImg });
 }
 
 /* ---------- Arranque ---------- */
