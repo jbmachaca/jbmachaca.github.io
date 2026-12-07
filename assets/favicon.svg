@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#17160F"/>
-  <g transform="translate(0 4)">
-    <path d="M7 18 L37 22 L35 37 L9 37 Z" fill="#D9531E"/>
-    <path d="M7 18 L37 22" stroke="#F3B08E" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M39 25 H48 L56 34 V41 H39 Z" fill="#F3F0E8"/>
-    <path d="M42 28 H47 L52.5 34 H42 Z" fill="#17160F"/>
-    <rect x="6" y="37" width="51" height="5" rx="1.5" fill="#F3F0E8"/>
-    <circle cx="17" cy="45" r="7" fill="#F3F0E8"/>
-    <circle cx="17" cy="45" r="2.6" fill="#17160F"/>
-    <circle cx="47" cy="45" r="7" fill="#F3F0E8"/>
-    <circle cx="47" cy="45" r="2.6" fill="#17160F"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#17160F"/><path d="M10 44c8-10 16-14 22-12s12 1 22-10" fill="none" stroke="#D9531E" stroke-width="4" stroke-linecap="round"/><path d="M10 52c9-7 17-9 23-8s12-1 21-7" fill="none" stroke="#F3F0E8" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/><text x="12" y="30" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#F3F0E8">JM</text></svg>

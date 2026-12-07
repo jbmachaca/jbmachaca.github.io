@@ -26,7 +26,6 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #2A2B2D;
     --bg: #11100D;
     --surface: #1A1915;
     --ink: #F2EFE7;

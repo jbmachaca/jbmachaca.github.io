@@ -157,7 +157,7 @@ function groupEditor(g) {
     thumbEditor(g, { name: g.id })
   );
   if (!unlocked) {
-    const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'off', placeholder: '••••••' });
+    const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'off', placeholder: '••••' });
     const msg = h('small', { class: 'err', 'aria-live': 'polite' });
     box.append(h('div', { class: 'vault-note' },
       h('p', { html: `${I.lock(16)} El contenido de este grupo está cifrado. Ingresa su PIN para ver y editar sus enlaces.` }),
@@ -172,14 +172,14 @@ function groupEditor(g) {
     return box;
   }
   // protección con PIN
-  const pinInput = h('input', { type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'new-password', placeholder: g.locked ? 'Vacío = mantener el PIN actual' : '6 dígitos',
-    oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); g._newPin = e.target.value; dirty = true; } });
+  const pinInput = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'new-password', placeholder: g.locked ? 'Vacío = mantener el PIN actual' : '4 a 8 dígitos',
+    oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); g._newPin = e.target.value; dirty = true; } });
   box.append(
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!g.locked, onchange: (e) => {
       if (e.target.checked) { g.locked = true; store.draftGroups[g.id] = g.items || []; delete g.items; }
       else { g.locked = false; g.items = store.draftGroups[g.id] || []; delete store.draftGroups[g.id]; delete g.vault; delete g._newPin; }
       change(true);
-    } }), 'Pedir PIN de 6 dígitos para abrir este grupo'),
+    } }), 'Pedir PIN para abrir este grupo'),
     g.locked ? field(groupPins[g.id] ? 'Cambiar PIN' : 'PIN del grupo', pinInput, 'Al publicar, los enlaces del grupo se guardan cifrados con este PIN.') : null
   );
   const kids = childList(g);
@@ -307,7 +307,8 @@ async function buildOutput() {
     const kids = store.draftGroups[g.id];
     const pin = newPin || groupPins[g.id];
     if (kids) {
-      if (!pin || pin.length !== 6) throw new Error(`Falta el PIN de 6 dígitos del grupo "${g.title}".`);
+      if (!pin || pin.length < 4) throw new Error(`Falta el PIN (4 a 8 dígitos) del grupo "${g.title}".`);
+      g.pinLength = pin.length;
       g.vault = await seal({ items: kids }, pin);
       groupPins[g.id] = pin;
     } else if (!g.vault) throw new Error(`El grupo "${g.title}" no tiene contenido cifrado.`);

@@ -6,7 +6,7 @@
   <title>Johann Machaca · Costos y Productividad</title>
   <meta name="description" content="Tableros, reportes y herramientas de costos y productividad para operaciones mineras, por Johann Machaca.">
   <meta name="theme-color" content="#A3A5A8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#2A2B2D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#A3A5A8" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Johann Machaca · Costos y Productividad">
   <meta property="og:description" content="Mis artefactos, tableros y reportes en un solo lugar.">
@@ -51,14 +51,11 @@
     <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="pin__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
     <h2 id="pin-title" class="modal__title"></h2>
-    <p class="modal__sub">Ingresa el PIN de 6 dígitos para abrir esta sección.</p>
+    <p id="pin-sub" class="modal__sub">Ingresa el PIN para abrir esta sección.</p>
     <div class="pin">
-      <label class="sr" for="pin-input">PIN de 6 dígitos</label>
-      <input id="pin-input" class="pin__input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" spellcheck="false">
-      <div class="pin__cells" aria-hidden="true">
-        <span class="pin__cell"></span><span class="pin__cell"></span><span class="pin__cell"></span>
-        <span class="pin__cell"></span><span class="pin__cell"></span><span class="pin__cell"></span>
-      </div>
+      <label class="sr" for="pin-input">PIN</label>
+      <input id="pin-input" class="pin__input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" spellcheck="false">
+      <div class="pin__cells" aria-hidden="true"></div>
     </div>
     <p id="pin-msg" class="modal__msg" role="status" aria-live="polite"></p>
   </dialog>

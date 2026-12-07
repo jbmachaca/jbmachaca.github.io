@@ -115,19 +115,26 @@ async function restoreOpened() {
 
 let fails = 0, lockUntil = 0;
 function askPin(g) {
-  const dlg = $('#pin'), input = $('#pin-input'), cells = [...dlg.querySelectorAll('.pin__cell')], msg = $('#pin-msg');
+  const len = g.pinLength || 6;
+  const dlg = $('#pin'), input = $('#pin-input'), msg = $('#pin-msg');
+  const box = dlg.querySelector('.pin__cells');
+  box.style.gridTemplateColumns = `repeat(${len}, 1fr)`;
+  box.innerHTML = '<span class="pin__cell"></span>'.repeat(len);
+  const cells = [...box.children];
+  input.maxLength = len;
+  $('#pin-sub').textContent = `Ingresa el PIN de ${len} dígitos para abrir esta sección.`;
   $('#pin-title').textContent = g.title;
   input.value = '';
   msg.textContent = '';
   dlg.classList.remove('is-busy', 'is-bad');
   const paint = () => {
     const v = input.value;
-    cells.forEach((c, i) => { c.textContent = v[i] ? '•' : ''; c.classList.toggle('is-on', i === Math.min(v.length, 5) && document.activeElement === input); });
+    cells.forEach((c, i) => { c.textContent = v[i] ? '•' : ''; c.classList.toggle('is-on', i === Math.min(v.length, len - 1) && document.activeElement === input); });
   };
   input.oninput = async () => {
-    input.value = input.value.replace(/\D/g, '').slice(0, 6);
+    input.value = input.value.replace(/\D/g, '').slice(0, len);
     paint();
-    if (input.value.length < 6) return;
+    if (input.value.length < len) return;
     if (Date.now() < lockUntil) { msg.textContent = `Demasiados intentos. Espera ${Math.ceil((lockUntil - Date.now()) / 1000)} s.`; return; }
     dlg.classList.add('is-busy');
     msg.textContent = 'Verificando…';

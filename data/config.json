@@ -7,7 +7,7 @@
     "role": "Ingeniero de Minas · Costos y Productividad",
     "bio": "Tableros, reportes y herramientas para medir y mejorar la productividad de las operaciones mineras.",
     "location": "Tacna, Perú",
-    "avatar": "assets/volquete.svg"
+    "avatar": "https://ugc.production.linktr.ee/7fc4523f-0962-4695-ad0d-4d51cda588cc_untitled.png"
   },
   "socials": [
     {
@@ -30,15 +30,15 @@
       "title": "PEVOEX - SAN GABRIEL",
       "desc": "Tableros y reportes internos del proyecto San Gabriel. Acceso restringido.",
       "thumb": "",
-      "featured": true,
       "locked": true,
       "vault": {
         "alg": "PBKDF2-SHA256/AES-256-GCM",
         "iter": 600000,
-        "salt": "7R9LlF+p9CraS36lJJCTLA==",
-        "iv": "9F9XGTzinoM2hzWx",
-        "ct": "IsyZ/gbUSAI8YV8zAE3FJU7Js7sFO20Kr9+RffmE54aIGyZXobV5/JmQ3TmtndUnL1zWjjWcnOBZSLAUuCqImGkiSxebo5X6RtV2bjpKBlP4x/2L8GFfFjqtgLRTSQdXUCE7zZhzvwf6tj869S8f5E2aER9dK5vAUVR6f9/quA9TmPLtvHM1wejGJcao+JzxRvgwTOhGk5726NVPCadW54VBw5ONMev1thp2UgxVJx4iO+g9JdtkjVPaDFkV0YoWMgbnaMER0gbe2HWA1BO6Xq7Mz0NPgEJXtG5nh0whv5cL+3zAWoX7GNsOAeiT8OjShC4TtveevWszYA1W1BygZlxz"
-      }
+        "salt": "+eNAxgRGnuYNKC8ZLQcy+g==",
+        "iv": "LVHyXrJnH6N99fGA",
+        "ct": "Wv6egORgXySVrp8aVWSMIQUeC5A/366liA0/F/YgUN0RB9RUyubH34M/d7naDjUxrl91ydtminZqkBkc/RuBp3085HPe8pSeWH+9o2lUObFbeDH48g/9wo/j9xOIuJux2601zSmLdpHzbrciuzq+M54Z0zQnEmVsdYFskHFipwRlW9J7PGANCIHaylBnmk9IqSH/00j6KTqiUwgHmpAgd1zI+lir/bmrzHK8jQo1Oe+ym4WqKZ8wu2tVnkCJMVk9U56lzwRWxsxsPytpJiS2iMV4kM5GCb3w+HTEuYbcG93PqTg8GmV1lPckK13oKYPkqNg4t7NX+fsiYefWZ0g0p1C4"
+      },
+      "pinLength": 4
     },
     {
       "id": "l-flota",
