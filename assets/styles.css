@@ -7,6 +7,7 @@
   --muted: #6E6A5E;
   --line: #DCD6C8;
   --line-2: #C9C1AE;
+  --page: #A3A5A8;         /* fondo plomo alrededor de la caja */
   --accent: #D9531E;       /* naranja de seguridad minera */
   --accent-ink: #FFFFFF;
   --accent-soft: #F6DDCF;
@@ -25,6 +26,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
+    --page: #2A2B2D;
     --bg: #11100D;
     --surface: #1A1915;
     --ink: #F2EFE7;
@@ -47,7 +49,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--page);
   color: var(--ink);
   font: 400 16px/1.5 var(--f-display);
   font-optical-sizing: auto;
@@ -65,7 +67,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ===== Admin button ===== */
 .admin-btn {
   position: absolute; z-index: 40;
-  top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top)); right: 16px;
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px;
   border: 1px solid var(--line-2); border-radius: 999px;
@@ -79,15 +81,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ===== Layout: una columna compacta ===== */
 .shell {
-  width: 100%; max-width: 640px; margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  position: relative;
+  width: 100%; max-width: 580px; margin: 32px auto 0;
+  min-height: calc(100dvh - 32px);
+  padding: 0 20px max(28px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-radius: 32px 32px 0 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 20px 60px -20px rgba(0, 0, 0, .35);
+  overflow: hidden;
+}
+@media (max-width: 620px) {
+  .shell { margin: 0; min-height: 100dvh; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top); }
 }
 
 /* ===== Perfil ===== */
-.profile { position: relative; isolation: isolate; text-align: center; padding-top: 56px; }
+.profile { position: relative; isolation: isolate; text-align: center; padding-top: 110px; }
 .topo {
-  position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 190px;
-  border-radius: var(--r-lg); overflow: hidden;
+  position: absolute; z-index: -1; left: -20px; right: -20px; top: 0; height: 260px;
+  overflow: hidden; background: var(--surface);
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
           mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
