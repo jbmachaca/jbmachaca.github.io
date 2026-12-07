@@ -392,7 +392,7 @@ function tabPublish() {
     ),
     h('section', { class: 'ed-card' },
       h('h3', {}, 'Conexión con GitHub'),
-      h('p', { html: 'Se configura una sola vez por dispositivo. Crea un token en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a>: elige solo el repositorio <b>enlaces</b> y en permisos <b>Contents: Read and write</b>. El token se guarda únicamente en este navegador.' }),
+      h('p', { html: 'Se configura una sola vez por dispositivo. Crea un token en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a>: elige solo el repositorio <b>jbmachaca.github.io</b> y en permisos <b>Contents: Read and write</b>. El token se guarda únicamente en este navegador.' }),
       field('Token', token),
       h('div', { class: 'ed-form--row' }, field('Usuario', owner), field('Repositorio', repo), field('Rama', branch)),
       h('div', { class: 'ed-bar' },
