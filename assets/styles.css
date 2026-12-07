@@ -253,6 +253,8 @@ dialog { color: var(--ink); }
 .tabs [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
 .drawer__body { flex: 1; overflow-y: auto; padding: 20px 24px 40px; padding-bottom: max(40px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
 
+.ed-error { margin: 12px 24px 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; line-height: 1.4; border: 1px solid var(--accent); }
+.ed-error[hidden] { display: none; }
 .ed-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .ed-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .ed-row { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }

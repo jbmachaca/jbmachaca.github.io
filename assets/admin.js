@@ -11,7 +11,11 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/
 
 let published = null; // última configuración publicada (para "descartar")
 let draft = null;
-const groupPins = {}; // id -> PIN conocido en esta sesión (nunca se guarda)
+// PIN de cada grupo conocido en esta sesión del navegador (se borra al cerrarlo)
+const groupPins = new Proxy({}, {
+  get: (_, id) => { try { return JSON.parse(sessionStorage.getItem('enlaces:pins') || '{}')[id]; } catch { return undefined; } },
+  set: (_, id, v) => { const m = JSON.parse(sessionStorage.getItem('enlaces:pins') || '{}'); m[id] = v; sessionStorage.setItem('enlaces:pins', JSON.stringify(m)); return true; },
+});
 let tab = 'links';
 let openId = null;
 let dirty = false;
@@ -179,7 +183,7 @@ function groupEditor(g) {
     return box;
   }
   // protección con PIN
-  const pinInput = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'new-password', placeholder: g.locked ? 'Vacío = mantener el PIN actual' : '4 a 8 dígitos',
+  const pinInput = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'new-password', placeholder: g.locked && groupPins[g.id] ? 'Vacío = mantener el PIN actual' : 'Escribe el PIN (4 a 8 dígitos)',
     oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); g._newPin = e.target.value; dirty = true; } });
   box.append(
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!g.locked, onchange: (e) => {
@@ -381,7 +385,7 @@ async function gh(conf, path, opts = {}) {
   });
   if (!r.ok) {
     const hint = r.status === 401 ? 'La conexión con GitHub ya no es válida (la llave venció o se borró). Vuelve a conectarla en Ajustes.'
-      : r.status === 403 || r.status === 404 ? 'La llave no tiene permiso para escribir en este repositorio.' : 'GitHub respondió con un error.';
+      : r.status === 403 || r.status === 404 ? 'La llave no tiene permiso para escribir en este repositorio (revisa que tenga Contents: Read and write).' : `GitHub respondió con un error (${r.status}). Intenta de nuevo en un minuto.`;
     const e = new Error(hint); e.status = r.status; throw e;
   }
   return r.json();
@@ -396,7 +400,7 @@ async function buildOutput() {
     const kids = store.draftGroups[g.id];
     const pin = newPin || groupPins[g.id];
     if (kids) {
-      if (!pin || pin.length < 4) throw new Error(`Falta el PIN (4 a 8 dígitos) del grupo "${g.title}". Ábrelo en Enlaces y escríbelo.`);
+      if (!pin || pin.length < 4) { const e = new Error(`Para guardar, escribe el PIN de "${g.title}" en el campo "PIN del grupo" (el mismo de siempre) y pulsa Guardar otra vez.`); e.group = g.id; throw e; }
       g.pinLength = pin.length;
       g.vault = await seal({ items: kids }, pin);
       groupPins[g.id] = pin;
@@ -439,7 +443,13 @@ async function publish() {
   render();
 }
 
+function showError(m) {
+  let box = $('#ed-error');
+  if (!box) { box = h('div', { id: 'ed-error', class: 'ed-error', role: 'alert' }); $('.tabs').after(box); }
+  box.textContent = m; box.hidden = !m;
+}
 function setState(text, isDirty) {
+  if (!/No se pudo/.test(text)) showError('');
   const st = $('#ed-state');
   st.textContent = text;
   st.classList.toggle('is-dirty', !!isDirty);
@@ -457,9 +467,11 @@ async function save() {
     toast('Guardado. Ya ves los cambios en tu página; para los demás aparecen en 1 o 2 minutos.');
     if (tab === 'settings') paint();
   } catch (err) {
+    console.error('Guardar:', err);
     if (err.status === 401) { ghToken = null; }
     setState('No se pudo guardar', true);
-    toast(err.message);
+    showError(err.message);
+    if (err.group) { tab = 'links'; openId = err.group; paint(); setTimeout(() => document.querySelector('#ed-body input[type=password]')?.focus(), 50); }
   }
 }
 
@@ -479,8 +491,9 @@ function tabSettings() {
       draft.admin = { ...(draft.admin || {}), vault: await seal({ token: t }, secret(), 600000) };
       token.value = '';
       msg.textContent = 'Conectado. Guardando…';
-      dirty = true;
+      change();
       await save();
+      msg.textContent = dirty ? 'Conectado, pero falta un paso: mira el aviso de arriba.' : 'Conectado y guardado ✓';
     } catch (err) { msg.textContent = err.message; }
   };
 
