@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "updated": "2026-12-06",
+  "profile": {
+    "name": "Johann Machaca",
+    "handle": "@CostosyProductividad",
+    "role": "Ingeniero de Minas · Costos y Productividad",
+    "bio": "Tableros, reportes y herramientas para medir y mejorar la productividad de las operaciones mineras.",
+    "location": "Tacna, Perú",
+    "avatar": "https://ugc.production.linktr.ee/7fc4523f-0962-4695-ad0d-4d51cda588cc_untitled.png"
+  },
+  "socials": [
+    {
+      "id": "s-wa",
+      "type": "whatsapp",
+      "label": "WhatsApp",
+      "value": "51931689073"
+    },
+    {
+      "id": "s-li",
+      "type": "linkedin",
+      "label": "LinkedIn",
+      "value": "https://www.linkedin.com/in/johannmachaca/"
+    }
+  ],
+  "items": [
+    {
+      "id": "g-pevoex",
+      "type": "group",
+      "title": "PEVOEX - SAN GABRIEL",
+      "desc": "Tableros y reportes internos del proyecto San Gabriel. Acceso restringido.",
+      "thumb": "",
+      "featured": true,
+      "locked": true,
+      "vault": {
+        "alg": "PBKDF2-SHA256/AES-256-GCM",
+        "iter": 600000,
+        "salt": "7R9LlF+p9CraS36lJJCTLA==",
+        "iv": "9F9XGTzinoM2hzWx",
+        "ct": "IsyZ/gbUSAI8YV8zAE3FJU7Js7sFO20Kr9+RffmE54aIGyZXobV5/JmQ3TmtndUnL1zWjjWcnOBZSLAUuCqImGkiSxebo5X6RtV2bjpKBlP4x/2L8GFfFjqtgLRTSQdXUCE7zZhzvwf6tj869S8f5E2aER9dK5vAUVR6f9/quA9TmPLtvHM1wejGJcao+JzxRvgwTOhGk5726NVPCadW54VBw5ONMev1thp2UgxVJx4iO+g9JdtkjVPaDFkV0YoWMgbnaMER0gbe2HWA1BO6Xq7Mz0NPgEJXtG5nh0whv5cL+3zAWoX7GNsOAeiT8OjShC4TtveevWszYA1W1BygZlxz"
+      }
+    },
+    {
+      "id": "l-flota",
+      "type": "link",
+      "title": "Logística de Flota",
+      "desc": "Control de la logística de la flota de equipos.",
+      "url": "https://claude.ai/artifact/Y5V7erajep6ZdjomVD1pzy",
+      "thumb": "https://ugc.production.linktr.ee/776d95f2-6c90-41a4-830e-8d8e76e46005_2415300f80d52913666b2a9857e4ac31.webp",
+      "featured": false
+    }
+  ],
+  "admin": {
+    "user": "Admin",
+    "alg": "PBKDF2-SHA256",
+    "iter": 310000,
+    "salt": "xNiN2K5r4v7VDhiXa8qPSQ==",
+    "hash": "PzWUuJL4N+xcnwGwXMqICi29AprWah0Qvuhs0blcCK0="
+  }
+}

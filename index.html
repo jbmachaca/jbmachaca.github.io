@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Johann Machaca · Costos y Productividad</title>
+  <meta name="description" content="Tableros, reportes y herramientas de costos y productividad para operaciones mineras, por Johann Machaca.">
+  <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11100D" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Johann Machaca · Costos y Productividad">
+  <meta property="og:description" content="Mis artefactos, tableros y reportes en un solo lugar.">
+  <meta property="og:image" content="https://wasabioneta.github.io/enlaces/assets/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="modulepreload" href="assets/app.js">
+</head>
+<body>
+  <a class="skip" href="#links">Saltar a los enlaces</a>
+
+  <button id="admin-btn" class="admin-btn" type="button" aria-haspopup="dialog">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16.5 6.5l2.5 2.5M14 9l2 2"/></svg>
+    <span>Admin</span>
+  </button>
+
+  <div class="shell">
+    <header class="profile">
+      <div id="topo" class="topo"></div>
+      <div class="profile__mark" aria-hidden="true"><span></span>Costos &amp; Productividad</div>
+      <div id="profile-body" class="profile__body"></div>
+    </header>
+
+    <main id="links" class="links" tabindex="-1">
+      <div class="links__head">
+        <h2>Artefactos y tableros</h2>
+        <span id="count" class="count" aria-label="Cantidad de enlaces"></span>
+      </div>
+      <div id="grid" class="grid">
+        <noscript><p class="empty">Activa JavaScript para ver los enlaces.</p></noscript>
+      </div>
+      <footer class="foot">
+        <span id="updated"></span>
+        <span>© 2026 Johann Machaca</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- PIN -->
+  <dialog id="pin" class="modal modal--pin" aria-labelledby="pin-title">
+    <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="pin__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2 id="pin-title" class="modal__title"></h2>
+    <p class="modal__sub">Ingresa el PIN de 6 dígitos para abrir esta sección.</p>
+    <div class="pin">
+      <label class="sr" for="pin-input">PIN de 6 dígitos</label>
+      <input id="pin-input" class="pin__input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" spellcheck="false">
+      <div class="pin__cells" aria-hidden="true">
+        <span class="pin__cell"></span><span class="pin__cell"></span><span class="pin__cell"></span>
+        <span class="pin__cell"></span><span class="pin__cell"></span><span class="pin__cell"></span>
+      </div>
+    </div>
+    <p id="pin-msg" class="modal__msg" role="status" aria-live="polite"></p>
+  </dialog>
+
+  <!-- Contenido de un grupo -->
+  <dialog id="sheet" class="modal modal--sheet" aria-labelledby="sheet-title">
+    <div class="sheet__head">
+      <div>
+        <h2 id="sheet-title" class="modal__title" tabindex="-1"></h2>
+        <p id="sheet-sub" class="modal__sub"></p>
+      </div>
+      <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="sheet-list" class="grid grid--sheet"></div>
+    <button id="sheet-lock" class="linkbtn" type="button" hidden>Bloquear de nuevo</button>
+  </dialog>
+
+  <!-- Login admin -->
+  <dialog id="login" class="modal modal--pin" aria-labelledby="login-title">
+    <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 id="login-title" class="modal__title">Acceso de administrador</h2>
+    <p class="modal__sub">Para agregar y editar enlaces, miniaturas y redes.</p>
+    <form id="login-form" class="login" autocomplete="off">
+      <label>Usuario<input name="user" type="text" autocapitalize="off" spellcheck="false" required></label>
+      <label>Clave<input name="pass" type="password" required></label>
+      <button class="abtn abtn--block" type="submit">Entrar</button>
+      <p id="login-msg" class="modal__msg" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <!-- Editor -->
+  <dialog id="editor" class="drawer" aria-labelledby="ed-title">
+    <div class="drawer__head">
+      <div>
+        <h2 id="ed-title">Editor</h2>
+        <p id="ed-state" class="ed-state"></p>
+      </div>
+      <button class="x" type="button" data-close aria-label="Cerrar editor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Secciones del editor">
+      <button type="button" role="tab" data-tab="links">Enlaces</button>
+      <button type="button" role="tab" data-tab="profile">Perfil</button>
+      <button type="button" role="tab" data-tab="socials">Redes</button>
+      <button type="button" role="tab" data-tab="publish">Publicar</button>
+    </div>
+    <div id="ed-body" class="drawer__body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
