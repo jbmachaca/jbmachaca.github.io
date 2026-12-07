@@ -282,7 +282,7 @@ function ghConf() {
   if (!c.owner) {
     const m = location.hostname.match(/^([^.]+)\.github\.io$/);
     c.owner = m ? m[1] : 'wasabioneta';
-    c.repo = (m && location.pathname.split('/')[1]) || 'enlaces';
+    c.repo = m ? location.pathname.split('/')[1] || `${m[1]}.github.io` : 'enlaces';
     c.branch = 'main';
   }
   return c;
