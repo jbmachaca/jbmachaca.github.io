@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "profile": {
     "name": "Johann Machaca",
     "handle": "@CostosyProductividad",
@@ -25,29 +25,20 @@
   ],
   "items": [
     {
-      "id": "g-pevoex",
+      "id": "g-0zlpc1",
       "type": "group",
       "title": "PEVOEX - SAN GABRIEL",
-      "desc": "Tableros y reportes internos del proyecto San Gabriel. Acceso restringido.",
-      "thumb": "",
+      "desc": "",
+      "thumb": "thumbs/g-0zlpc1-mxctgs5p.webp",
       "locked": true,
+      "pinLength": 4,
       "vault": {
         "alg": "PBKDF2-SHA256/AES-256-GCM",
         "iter": 600000,
-        "salt": "+eNAxgRGnuYNKC8ZLQcy+g==",
-        "iv": "LVHyXrJnH6N99fGA",
-        "ct": "Wv6egORgXySVrp8aVWSMIQUeC5A/366liA0/F/YgUN0RB9RUyubH34M/d7naDjUxrl91ydtminZqkBkc/RuBp3085HPe8pSeWH+9o2lUObFbeDH48g/9wo/j9xOIuJux2601zSmLdpHzbrciuzq+M54Z0zQnEmVsdYFskHFipwRlW9J7PGANCIHaylBnmk9IqSH/00j6KTqiUwgHmpAgd1zI+lir/bmrzHK8jQo1Oe+ym4WqKZ8wu2tVnkCJMVk9U56lzwRWxsxsPytpJiS2iMV4kM5GCb3w+HTEuYbcG93PqTg8GmV1lPckK13oKYPkqNg4t7NX+fsiYefWZ0g0p1C4"
-      },
-      "pinLength": 4
-    },
-    {
-      "id": "l-flota",
-      "type": "link",
-      "title": "Logística de Flota",
-      "desc": "Control de la logística de la flota de equipos.",
-      "url": "https://claude.ai/artifact/Y5V7erajep6ZdjomVD1pzy",
-      "thumb": "https://ugc.production.linktr.ee/776d95f2-6c90-41a4-830e-8d8e76e46005_2415300f80d52913666b2a9857e4ac31.webp",
-      "featured": false
+        "salt": "H1lvbF3/MLx4qNXRypAzsA==",
+        "iv": "6SiBI5DYzAigFFpm",
+        "ct": "2t3zObcLynlgB7SCo9KrZYcT7QHx3Ic3bx+XUhQDqyAIRzhYJ1HL/3gfBV49uHtKNcdfEhrc6mVch+JA1FgwsxqDEoXC2naYnCXmpyrO+su7xGCoJkzXk09bTFZSuruP5i+yNuvLzFdaN9BUj2r54FkOdYRENepioBwWiow0FyuHG4PCWotfdRZ9u3d2U6RHMpriONsPzsQkhyPCpnMbfwpLO74Lt7sA1/R3qhOGL+sfo8hHjL3O5z6TefvzMGeLxtVSdrLnp161zYLwz2sQpUkwUGtN8i/siXasEHI3TsaczVaeTyXqr8ZC2B8osfimseE62smhHimbo38q7V8/6Uyh+IUaJ+zpzzlhBdV06SgjFtebIdxeq/fwc8SmrdQvRS8IbST2Xf9pSKsX8nn+CVQHWZBp708i5biDIrdEU0ilf/GStsMpXdz7y/WcmRvTmpTbDgQbTnPDaowSUHoz/2AqqvwRfN8kgQ3iKKhv12mw6nnPX/g3ZrmOn1sbqURYQImxaC5wN5rGIghbljga70ChNc8oEOkyhaIU37QfF3+aYyZTz5R2jxj2SigWedx2LqXF4yxn2fn3IvWT"
+      }
     }
   ],
   "admin": {
@@ -55,6 +46,14 @@
     "alg": "PBKDF2-SHA256",
     "iter": 310000,
     "salt": "xNiN2K5r4v7VDhiXa8qPSQ==",
-    "hash": "PzWUuJL4N+xcnwGwXMqICi29AprWah0Qvuhs0blcCK0="
-  }
+    "hash": "PzWUuJL4N+xcnwGwXMqICi29AprWah0Qvuhs0blcCK0=",
+    "vault": {
+      "alg": "PBKDF2-SHA256/AES-256-GCM",
+      "iter": 600000,
+      "salt": "3XpPtvda9IGNi0QMUQjn5w==",
+      "iv": "/BdfPLrXHTrTdb7o",
+      "ct": "U9vf59BjGYP0VAERv636Gcxr5dfAKk0W11NjMUApkl7sRljp/ODQ/ydYc4A0BRIWrILA0CPik5QeNssnjEFVALrqnCJiNa8iF412shKrWMAApnELwzaEhFqIFyThwn18MCjU0A3SNwpFSV0vbOjrOmDhY+evVOovoA=="
+    }
+  },
+  "rev": 1796620711827
 }
