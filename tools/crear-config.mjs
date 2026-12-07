@@ -18,7 +18,7 @@ const cfg = {
     role: 'Ingeniero de Minas · Costos y Productividad',
     bio: 'Tableros, reportes y herramientas para medir y mejorar la productividad de las operaciones mineras.',
     location: 'Tacna, Perú',
-    avatar: LT + '7fc4523f-0962-4695-ad0d-4d51cda588cc_untitled.png',
+    avatar: 'assets/volquete.svg',
   },
   socials: [
     { id: 's-wa', type: 'whatsapp', label: 'WhatsApp', value: '51931689073' },
