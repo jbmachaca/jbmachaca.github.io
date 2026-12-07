@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=JetBrains+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=8">
-  <link rel="modulepreload" href="assets/app.js?v=8">
+  <link rel="stylesheet" href="assets/styles.css?v=9">
+  <link rel="modulepreload" href="assets/app.js?v=9">
 </head>
 <body>
   <a class="skip" href="#links">Saltar a los enlaces</a>
@@ -80,19 +80,22 @@
         <h2 id="ed-title">Editor</h2>
         <p id="ed-state" class="ed-state"></p>
       </div>
+      <div class="drawer__actions">
+      <button id="ed-save" class="abtn" type="button" disabled>Guardar</button>
       <button class="x" type="button" data-close aria-label="Cerrar editor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
     </div>
     <div class="tabs" role="tablist" aria-label="Secciones del editor">
       <button type="button" role="tab" data-tab="links">Enlaces</button>
       <button type="button" role="tab" data-tab="profile">Perfil</button>
       <button type="button" role="tab" data-tab="socials">Redes</button>
-      <button type="button" role="tab" data-tab="publish">Publicar</button>
+      <button type="button" role="tab" data-tab="settings">Ajustes</button>
     </div>
     <div id="ed-body" class="drawer__body"></div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="assets/app.js?v=8"></script>
+  <script type="module" src="assets/app.js?v=9"></script>
 </body>
 </html>

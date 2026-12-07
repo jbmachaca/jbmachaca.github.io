@@ -245,6 +245,7 @@ dialog { color: var(--ink); }
 .drawer__head { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 20px 12px 24px; padding-top: max(20px, env(safe-area-inset-top)); }
 .drawer__head h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
 .drawer__head .x { position: static; }
+.drawer__actions { display: flex; align-items: center; gap: 6px; }
 .ed-state { margin: 4px 0 0; font: 400 12px/1 var(--f-mono); color: var(--ok); }
 .ed-state.is-dirty { color: var(--accent); }
 .tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }

@@ -166,7 +166,7 @@ function askPin(g) {
 /* ---------- Admin ---------- */
 const SS_ADMIN = 'enlaces:admin';
 async function openAdmin() {
-  if (sessionStorage.getItem(SS_ADMIN) === '1') return startEditor();
+  if (sessionStorage.getItem(SS_ADMIN) === '1' && sessionStorage.getItem('enlaces:secret')) return startEditor();
   const dlg = $('#login'), form = $('#login-form'), msg = $('#login-msg');
   msg.textContent = '';
   form.reset();
@@ -181,6 +181,7 @@ async function openAdmin() {
     form.classList.remove('is-busy');
     if (!ok) { msg.textContent = 'Usuario o clave incorrectos.'; form.pass.select(); return; }
     sessionStorage.setItem(SS_ADMIN, '1');
+    sessionStorage.setItem('enlaces:secret', `${user}:${pass}`);
     dlg.close();
     startEditor();
   };
@@ -197,6 +198,12 @@ async function boot() {
   try {
     const r = await fetch('data/config.json?v=' + Date.now(), { cache: 'no-store' });
     store.cfg = await r.json();
+    // justo después de Guardar, GitHub tarda 1-2 min: mostrar en este navegador lo recién guardado
+    try {
+      const mine = JSON.parse(localStorage.getItem('enlaces:latest') || 'null');
+      if (mine && (mine.rev || 0) > (store.cfg.rev || 0)) { Object.assign(store.pending, mine.__img || {}); delete mine.__img; store.cfg = mine; }
+      else localStorage.removeItem('enlaces:latest');
+    } catch {}
   } catch (e) {
     $('#grid').innerHTML = '<p class="empty">No se pudo cargar la lista de enlaces. Recarga la página.</p>';
     return;

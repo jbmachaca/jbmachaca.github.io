@@ -5,7 +5,6 @@ import { BRANDS, brandIcon, I } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const LS_DRAFT = 'enlaces:draft';
-const LS_GH = 'enlaces:github';
 const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
@@ -49,8 +48,7 @@ function change(rerenderPanel = false) {
   try {
     localStorage.setItem(LS_DRAFT, JSON.stringify({ draft, pending: store.pending, groups: store.draftGroups, base: published.updated }));
   } catch { /* sin espacio: el borrador sigue en memoria */ }
-  $('#ed-state').textContent = 'Cambios sin publicar';
-  $('#ed-state').classList.add('is-dirty');
+  setState('Cambios sin guardar', true);
   if (rerenderPanel) paint();
 }
 
@@ -273,17 +271,26 @@ function tabSocials() {
   );
 }
 
-/* ---------- pestaña Publicar ---------- */
-function ghConf() {
-  let c = {};
-  try { c = JSON.parse(localStorage.getItem(LS_GH) || '{}'); } catch {}
-  if (!c.owner) {
-    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-    c.owner = m ? m[1] : 'wasabioneta';
-    c.repo = m ? location.pathname.split('/')[1] || `${m[1]}.github.io` : 'enlaces';
-    c.branch = 'main';
-  }
-  return c;
+/* ---------- Guardar (publicar en GitHub) ---------- */
+// La llave de GitHub se guarda una sola vez, cifrada con tu usuario y clave de admin,
+// dentro del propio repositorio. Así "Guardar" funciona desde cualquier dispositivo
+// con solo entrar como admin.
+const SS_SECRET = 'enlaces:secret';
+let ghToken = null;
+const secret = () => sessionStorage.getItem(SS_SECRET) || '';
+function repoConf() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const owner = m ? m[1] : 'jbmachaca';
+  const repo = m ? location.pathname.split('/')[1] || `${owner}.github.io` : `${owner}.github.io`;
+  return { owner, repo, branch: 'main', token: ghToken };
+}
+async function loadToken() {
+  if (ghToken) return ghToken;
+  const v = draft?.admin?.vault || published?.admin?.vault;
+  if (!v || !secret()) return null;
+  const data = await unseal(v, secret());
+  ghToken = data?.token || null;
+  return ghToken;
 }
 async function gh(conf, path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${conf.owner}/${conf.repo}${path}`, {
@@ -291,9 +298,9 @@ async function gh(conf, path, opts = {}) {
     headers: { Authorization: `Bearer ${conf.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
   });
   if (!r.ok) {
-    const t = await r.text();
-    const hint = r.status === 401 ? 'El token no es válido o venció.' : r.status === 403 || r.status === 404 ? 'El token no tiene permiso de escritura (Contents: Read and write) en este repositorio.' : '';
-    throw new Error(`${r.status}. ${hint} ${t.slice(0, 140)}`);
+    const hint = r.status === 401 ? 'La conexión con GitHub ya no es válida (la llave venció o se borró). Vuelve a conectarla en Ajustes.'
+      : r.status === 403 || r.status === 404 ? 'La llave no tiene permiso para escribir en este repositorio.' : 'GitHub respondió con un error.';
+    const e = new Error(hint); e.status = r.status; throw e;
   }
   return r.json();
 }
@@ -307,7 +314,7 @@ async function buildOutput() {
     const kids = store.draftGroups[g.id];
     const pin = newPin || groupPins[g.id];
     if (kids) {
-      if (!pin || pin.length < 4) throw new Error(`Falta el PIN (4 a 8 dígitos) del grupo "${g.title}".`);
+      if (!pin || pin.length < 4) throw new Error(`Falta el PIN (4 a 8 dígitos) del grupo "${g.title}". Ábrelo en Enlaces y escríbelo.`);
       g.pinLength = pin.length;
       g.vault = await seal({ items: kids }, pin);
       groupPins[g.id] = pin;
@@ -315,6 +322,7 @@ async function buildOutput() {
     delete g.items;
   }
   out.updated = today();
+  out.rev = Date.now();
   return out;
 }
 function usedPending(out) {
@@ -322,18 +330,14 @@ function usedPending(out) {
   return Object.keys(store.pending).filter((p) => json.includes(`"${p}"`));
 }
 
-async function publish(log) {
-  const conf = ghConf();
-  if (!conf.token) throw new Error('Primero pega tu token de GitHub y guárdalo.');
-  log('Preparando y cifrando…');
+async function publish() {
+  const conf = repoConf();
   const out = await buildOutput();
   const files = usedPending(out);
-  log('Conectando con GitHub…');
   const ref = await gh(conf, `/git/ref/heads/${conf.branch}`);
   const base = await gh(conf, `/git/commits/${ref.object.sha}`);
   const tree = [];
   for (const p of files) {
-    log(`Subiendo ${p}…`);
     const blob = await gh(conf, '/git/blobs', { method: 'POST', body: JSON.stringify({ content: store.pending[p].split(',')[1], encoding: 'base64' }) });
     tree.push({ path: p, mode: '100644', type: 'blob', sha: blob.sha });
   }
@@ -341,84 +345,111 @@ async function publish(log) {
   const nt = await gh(conf, '/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
   const nc = await gh(conf, '/git/commits', { method: 'POST', body: JSON.stringify({ message: `Actualizar enlaces (${today()})`, tree: nt.sha, parents: [ref.object.sha] }) });
   await gh(conf, `/git/refs/heads/${conf.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
-  // queda como nueva base
+  // tus cambios se ven al instante en este navegador mientras GitHub actualiza la copia pública (1-2 min)
+  const keep = clone(out);
+  for (const p of files) keep.__img = Object.assign(keep.__img || {}, { [p]: store.pending[p] });
+  try { localStorage.setItem('enlaces:latest', JSON.stringify(keep)); } catch {}
   published = clone(out);
   draft = clone(out);
-  for (const p of files) delete store.pending[p];
   localStorage.removeItem(LS_DRAFT);
   dirty = false;
   store.cfg = draft;
   render();
-  return files.length;
 }
 
-function tabPublish() {
-  const conf = ghConf();
-  const logEl = h('ol', { class: 'ed-log', 'aria-live': 'polite' });
-  const log = (m, cls) => logEl.append(h('li', { class: cls || '' }, m));
-  const token = h('input', { type: 'password', value: conf.token || '', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_…' });
-  const owner = text(conf.owner, () => {}), repo = text(conf.repo, () => {}), branch = text(conf.branch, () => {});
-  const save = () => { const c = { token: token.value.trim(), owner: owner.value.trim(), repo: repo.value.trim(), branch: branch.value.trim() || 'main' }; localStorage.setItem(LS_GH, JSON.stringify(c)); return c; };
+function setState(text, isDirty) {
+  const st = $('#ed-state');
+  st.textContent = text;
+  st.classList.toggle('is-dirty', !!isDirty);
+  $('#ed-save').disabled = !isDirty;
+}
+
+async function save() {
+  const b = $('#ed-save');
+  b.disabled = true;
+  setState('Guardando…', true);
+  try {
+    if (!(await loadToken())) { setState('Falta conectar con GitHub (solo una vez)', true); tab = 'settings'; paint(); toast('Conecta GitHub una sola vez para poder guardar'); return; }
+    await publish();
+    setState('Guardado ✓', false);
+    toast('Guardado. Ya ves los cambios en tu página; para los demás aparecen en 1 o 2 minutos.');
+    if (tab === 'settings') paint();
+  } catch (err) {
+    if (err.status === 401) { ghToken = null; }
+    setState('No se pudo guardar', true);
+    toast(err.message);
+  }
+}
+
+function tabSettings() {
+  const conf = repoConf();
+  const connected = !!(draft.admin?.vault);
+  const token = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_…' });
+  const msg = h('small', { 'aria-live': 'polite' });
+  const connect = async () => {
+    const t = token.value.trim();
+    if (!t) { msg.textContent = 'Pega la llave primero.'; return; }
+    msg.textContent = 'Comprobando…';
+    try {
+      const r = await gh({ ...conf, token: t }, '');
+      if (!r.permissions?.push) { msg.textContent = 'Esa llave no tiene permiso de escritura en este repositorio.'; return; }
+      ghToken = t;
+      draft.admin = { ...(draft.admin || {}), vault: await seal({ token: t }, secret(), 600000) };
+      token.value = '';
+      msg.textContent = 'Conectado. Guardando…';
+      dirty = true;
+      await save();
+    } catch (err) { msg.textContent = err.message; }
+  };
 
   const newUser = text(draft.admin?.user || 'Admin', () => {});
-  const newPass = h('input', { type: 'password', autocomplete: 'new-password', inputmode: 'numeric' });
+  const newPass = h('input', { type: 'password', autocomplete: 'new-password' });
   const msgPass = h('small', { 'aria-live': 'polite' });
 
   return h('div', { class: 'ed-form' },
     h('section', { class: 'ed-card' },
-      h('h3', {}, 'Publicar cambios'),
-      h('p', {}, 'Guarda tus cambios en el repositorio. Todos los visitantes los verán en 1 o 2 minutos.'),
-      h('div', { class: 'ed-bar' },
-        btn(h('span', { html: I.upload(16) + ' Publicar ahora' }), async (e) => {
-          const b = e.currentTarget; b.disabled = true; logEl.innerHTML = '';
-          try { save(); const n = await publish(log); log(`Listo. Publicado${n ? ` con ${n} imagen(es) nueva(s)` : ''}. En 1 o 2 minutos se verá para todos.`, 'ok'); $('#ed-state').textContent = 'Todo publicado'; $('#ed-state').classList.remove('is-dirty'); }
-          catch (err) { log('No se pudo publicar: ' + err.message, 'bad'); }
-          b.disabled = false;
-        }),
-        btn('Descargar respaldo', async () => {
-          try {
-            const out = await buildOutput();
-            const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: `config-${today()}.json` });
-            a.click();
-          } catch (err) { log(err.message, 'bad'); }
-        }, 'abtn abtn--ghost'),
-        btn('Descartar cambios', () => {
-          draft = clone(published); store.pending = {}; store.draftGroups = {}; localStorage.removeItem(LS_DRAFT); dirty = false;
-          store.cfg = draft; render(); paint(); $('#ed-state').textContent = 'Todo publicado'; $('#ed-state').classList.remove('is-dirty');
-        }, 'abtn abtn--ghost')
-      ),
-      logEl
-    ),
-    h('section', { class: 'ed-card' },
-      h('h3', {}, 'Conexión con GitHub'),
-      h('p', { html: 'Se configura una sola vez por dispositivo. Crea un token en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a>: elige solo el repositorio <b>jbmachaca.github.io</b> y en permisos <b>Contents: Read and write</b>. El token se guarda únicamente en este navegador.' }),
-      field('Token', token),
-      h('div', { class: 'ed-form--row' }, field('Usuario', owner), field('Repositorio', repo), field('Rama', branch)),
-      h('div', { class: 'ed-bar' },
-        btn('Guardar y probar', async () => {
-          logEl.innerHTML = '';
-          try { const c = save(); const r = await gh(c, ''); log(r.permissions?.push ? `Conectado a ${r.full_name} con permiso de escritura.` : 'Conectado, pero sin permiso de escritura.', r.permissions?.push ? 'ok' : 'bad'); }
-          catch (err) { log(err.message, 'bad'); }
-        }, 'abtn abtn--ghost'),
-        btn('Olvidar token', () => { const c = save(); c.token = ''; localStorage.setItem(LS_GH, JSON.stringify(c)); token.value = ''; toast('Token borrado de este navegador'); }, 'abtn abtn--ghost')
-      )
+      h('h3', {}, connected ? 'Conexión con GitHub: lista ✓' : 'Conectar con GitHub (solo una vez)'),
+      connected
+        ? h('p', {}, 'El botón Guardar ya publica tus cambios desde cualquier dispositivo, solo con tu usuario y clave de admin. Si alguna vez dice que la conexión venció, crea una llave nueva y pégala aquí.')
+        : h('p', { html: 'GitHub pide una llave para dejar que la página se guarde sola. Se hace <b>una sola vez</b>: después solo usas Guardar. Créala en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → nueva llave</a>: en <i>Repository access</i> elige solo <b>' + conf.repo + '</b>, en <i>Contents</i> elige <b>Read and write</b>, pulsa <i>Generate token</i> y copia el texto que empieza con <b>github_pat_</b>.' }),
+      field(connected ? 'Reemplazar llave' : 'Llave de GitHub', token),
+      btn(connected ? 'Reemplazar y guardar' : 'Conectar y guardar', connect),
+      msg
     ),
     h('section', { class: 'ed-card' },
       h('h3', {}, 'Acceso de administrador'),
-      h('p', {}, 'Cambia el usuario o la clave del botón Admin. Se aplica al publicar.'),
+      h('p', {}, 'Cambia el usuario o la clave del botón Admin. Se aplica al guardar.'),
       h('div', { class: 'ed-form--row' }, field('Usuario', newUser), field('Nueva clave', newPass)),
       btn('Cambiar acceso', async () => {
         const u = newUser.value.trim();
         if (!u || newPass.value.length < 4) { msgPass.textContent = 'Escribe un usuario y una clave de al menos 4 caracteres.'; return; }
-        const rec = await makeHash(`${u.toLowerCase()}:${newPass.value}`);
-        draft.admin = { user: u, ...rec };
+        const sec = `${u.toLowerCase()}:${newPass.value}`;
+        const tok = await loadToken();
+        const rec = await makeHash(sec);
+        draft.admin = { user: u, ...rec, ...(tok ? { vault: await seal({ token: tok }, sec, 600000) } : {}) };
+        sessionStorage.setItem(SS_SECRET, sec);
         newPass.value = '';
-        msgPass.textContent = 'Listo. Publica para que el cambio quede guardado.';
+        msgPass.textContent = 'Listo. Pulsa Guardar para que quede.';
         change();
       }, 'abtn abtn--ghost'),
       msgPass
     ),
-    h('p', { class: 'ed-foot' }, btn('Cerrar sesión de admin', () => { sessionStorage.removeItem('enlaces:admin'); $('#editor').close(); $('#admin-btn span').textContent = 'Admin'; }, 'abtn abtn--ghost'))
+    h('section', { class: 'ed-card' },
+      h('h3', {}, 'Respaldo'),
+      h('div', { class: 'ed-bar' },
+        btn('Descargar respaldo', async () => {
+          try {
+            const out = await buildOutput();
+            h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: `config-${today()}.json` }).click();
+          } catch (err) { toast(err.message); }
+        }, 'abtn abtn--ghost'),
+        btn('Descartar cambios sin guardar', () => {
+          draft = clone(published); store.pending = {}; store.draftGroups = {}; localStorage.removeItem(LS_DRAFT); dirty = false;
+          store.cfg = draft; render(); paint(); setState('Sin cambios', false);
+        }, 'abtn abtn--ghost')
+      )
+    ),
+    h('p', { class: 'ed-foot' }, btn('Cerrar sesión de admin', () => { sessionStorage.removeItem('enlaces:admin'); sessionStorage.removeItem(SS_SECRET); ghToken = null; $('#editor').close(); $('#admin-btn span').textContent = 'Admin'; }, 'abtn abtn--ghost'))
   );
 }
 
@@ -433,7 +464,7 @@ function toast(m) {
 function paint() {
   const body = $('#ed-body');
   const y = body.scrollTop;
-  body.replaceChildren(tab === 'links' ? tabLinks() : tab === 'profile' ? tabProfile() : tab === 'socials' ? tabSocials() : tabPublish());
+  body.replaceChildren(tab === 'links' ? tabLinks() : tab === 'profile' ? tabProfile() : tab === 'socials' ? tabSocials() : tabSettings());
   body.scrollTop = y;
   document.querySelectorAll('#editor [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
 }
@@ -455,8 +486,8 @@ export function openEditor(api) {
       }
     } catch {}
   }
-  $('#ed-state').textContent = dirty ? 'Cambios sin publicar' : 'Todo publicado';
-  $('#ed-state').classList.toggle('is-dirty', dirty);
+  setState(dirty ? 'Cambios sin guardar' : 'Sin cambios', dirty);
+  $('#ed-save').onclick = save;
   document.querySelectorAll('#editor [role=tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; paint(); }));
   $('#admin-btn span').textContent = 'Editar';
   paint();
