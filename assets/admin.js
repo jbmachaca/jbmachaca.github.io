@@ -91,14 +91,14 @@ function addPending(dataUrl, name) {
 
 function thumbEditor(obj, { secret = false, square = false, name = 'img', key = 'thumb' } = {}) {
   const src = resolveImg(obj[key]);
-  const prev = h('div', { class: `th-prev${square ? ' th-prev--sq' : ''}` }, src ? h('img', { src, alt: '' }) : h('span', { html: I.image(22) }));
+  const prev = h('div', { class: 'th-prev th-prev--sq' }, src ? h('img', { src, alt: '' }) : h('span', { html: I.image(22) }));
   const setSrc = (v) => { obj[key] = v; change(true); };
   return h('div', { class: 'fld' },
     h('span', { class: 'lbl' }, square ? 'Foto de perfil' : 'Miniatura'),
     h('div', { class: 'th-row' }, prev,
       h('div', { class: 'th-actions' },
         btn(h('span', { html: I.upload(16) + ' Subir imagen' }), async () => {
-          const data = await pickImage(square ? { w: 400, h: 400, square: true } : secret ? { w: 640, h: 400, quality: 0.72 } : { w: 1200, h: 750 });
+          const data = await pickImage(secret ? { w: 192, h: 192, square: true, quality: 0.8 } : { w: 400, h: 400, square: true });
           if (!data) return;
           // las miniaturas de grupos con PIN van dentro del contenido cifrado
           setSrc(secret ? data : addPending(data, name));
@@ -113,7 +113,7 @@ function thumbEditor(obj, { secret = false, square = false, name = 'img', key = 
         obj[key] ? btn('Quitar', () => setSrc(''), 'abtn abtn--ghost') : null
       )
     ),
-    h('small', {}, square ? 'Se recorta en cuadrado.' : 'Se recorta a 16:10. Sin imagen se usa un mapa topográfico con las iniciales.')
+    h('small', {}, square ? 'Se recorta en círculo.' : 'Se recorta en cuadrado. Sin imagen se usa un mapa topográfico con las iniciales.')
   );
 }
 
@@ -145,7 +145,6 @@ function linkEditor(item, list, inSecret) {
     field('Enlace (URL)', text(item.url, (v) => { item.url = v.trim(); change(); }, { inputmode: 'url', placeholder: 'https://claude.ai/artifact/…' })),
     field('Descripción corta', area(item.desc, (v) => { item.desc = v; change(); }), 'Opcional. Una línea basta.'),
     thumbEditor(item, { secret: inSecret, name: item.id }),
-    list === draft.items ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!item.featured, onchange: (e) => { item.featured = e.target.checked; change(); } }), 'Destacado (tarjeta grande)') : null,
     field('Ubicación', where)
   );
 }
@@ -155,8 +154,7 @@ function groupEditor(g) {
   const box = h('div', { class: 'ed-form' },
     field('Título del grupo', text(g.title, (v) => { g.title = v; change(); })),
     field('Descripción corta', area(g.desc, (v) => { g.desc = v; change(); })),
-    thumbEditor(g, { name: g.id }),
-    h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!g.featured, onchange: (e) => { g.featured = e.target.checked; change(); } }), 'Destacado (tarjeta grande)')
+    thumbEditor(g, { name: g.id })
   );
   if (!unlocked) {
     const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'off', placeholder: '••••••' });
