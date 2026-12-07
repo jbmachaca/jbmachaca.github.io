@@ -1,6 +1,6 @@
-import { unseal, verifyHash } from './crypto.js';
-import { terrainSVG, seedFrom } from './terrain.js';
-import { BRANDS, brandIcon, I } from './icons.js';
+import { unseal, verifyHash } from './crypto.js?v=10';
+import { terrainSVG, seedFrom } from './terrain.js?v=10';
+import { BRANDS, brandIcon, I } from './icons.js?v=10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

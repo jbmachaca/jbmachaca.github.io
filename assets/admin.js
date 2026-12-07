@@ -1,7 +1,7 @@
 // Panel de administración: editar enlaces, miniaturas, perfil y redes, y publicar al repositorio.
 let store, render, resolveImg; // los entrega app.js al abrir el editor
-import { seal, unseal, makeHash } from './crypto.js';
-import { BRANDS, brandIcon, I } from './icons.js';
+import { seal, unseal, makeHash } from './crypto.js?v=10';
+import { BRANDS, brandIcon, I } from './icons.js?v=10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const LS_DRAFT = 'enlaces:draft';
@@ -119,21 +119,26 @@ function thumbEditor(obj, { secret = false, square = false, name = 'img', key = 
 function groupsList() { return draft.items.filter((x) => x.type === 'group'); }
 function childList(g) { return g.locked ? store.draftGroups[g.id] : (g.items ||= []); }
 
+/** Mueve un enlace a otra lista (página principal o grupo), en la posición index. */
+function moveItem(item, fromList, target, index = null) {
+  const toList = target === 'root' ? draft.items : childList(draft.items.find((g) => g.id === target));
+  const from = fromList.indexOf(item);
+  if (from < 0 || !toList) return;
+  fromList.splice(from, 1);
+  if (index == null || index > toList.length) index = toList.length;
+  if (fromList === toList && from < index) index--;
+  toList.splice(index, 0, item);
+  const targetLocked = target !== 'root' && draft.items.find((g) => g.id === target).locked;
+  if (targetLocked && item.thumb && store.pending[item.thumb]) item.thumb = store.pending[item.thumb]; // la imagen pasa a ir cifrada
+  else if (!targetLocked && item.thumb?.startsWith('data:')) item.thumb = addPending(item.thumb, item.id);
+  change(true);
+}
+let pendingDrop = null; // enlace soltado sobre un grupo con PIN aún bloqueado
+
 function moveIn(list, i, d) { const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; change(true); }
 
 function linkEditor(item, list, inSecret) {
-  const where = h('select', { onchange: (e) => {
-    const target = e.target.value;
-    list.splice(list.indexOf(item), 1);
-    if (target === 'root') draft.items.push(item);
-    else childList(draft.items.find((g) => g.id === target)).push(item);
-    if (target !== 'root' && draft.items.find((g) => g.id === target).locked && item.thumb && store.pending[item.thumb]) {
-      item.thumb = store.pending[item.thumb]; // la imagen pasa a ir cifrada
-    } else if ((target === 'root' || !draft.items.find((g) => g.id === target).locked) && item.thumb?.startsWith('data:')) {
-      item.thumb = addPending(item.thumb, item.id);
-    }
-    change(true);
-  } },
+  const where = h('select', { onchange: (e) => moveItem(item, list, e.target.value) },
     h('option', { value: 'root' }, 'Página principal'),
     groupsList().filter((g) => !g.locked || store.draftGroups[g.id]).map((g) => h('option', { value: g.id }, `Dentro de: ${g.title}${g.locked ? ' (con PIN)' : ''}`))
   );
@@ -165,7 +170,11 @@ function groupEditor(g) {
         if (!data) { msg.textContent = 'PIN incorrecto.'; return; }
         store.draftGroups[g.id] = data.items || [];
         groupPins[g.id] = pin.value;
-        paint();
+        if (pendingDrop && pendingDrop.target === g.id) {
+          const { item, fromList } = pendingDrop; pendingDrop = null;
+          moveItem(item, fromList, g.id);
+          toast(`"${item.title}" se añadió a ${g.title}`);
+        } else paint();
       })), msg));
     return box;
   }
@@ -192,8 +201,9 @@ function groupEditor(g) {
 function row(item, i, list, inSecret = false) {
   const isOpen = openId === item.id;
   const src = resolveImg(item.thumb);
-  const li = h('li', { class: `ed-row${isOpen ? ' is-open' : ''}` },
+  const li = h('li', { class: `ed-row${isOpen ? ' is-open' : ''}`, 'data-id': item.id, 'data-gid': item.type === 'group' ? item.id : null },
     h('div', { class: 'ed-head' },
+      h('span', { class: 'ed-grip', title: 'Arrastra para mover', 'aria-hidden': 'true', html: I.grip(16), onpointerdown: (e) => startDrag(e, item, list, li) }),
       h('span', { class: 'ed-thumb' }, src ? h('img', { src, alt: '' }) : h('span', { html: item.type === 'group' ? I.layers(16) : I.image(16) })),
       h('button', { type: 'button', class: 'ed-title', 'aria-expanded': String(isOpen), onclick: () => { openId = isOpen ? null : item.id; paint(); } },
         h('strong', {}, item.title || 'Sin título'),
@@ -212,6 +222,78 @@ function row(item, i, list, inSecret = false) {
   if (isOpen) li.append(item.type === 'group' ? groupEditor(item) : linkEditor(item, list, inSecret));
   return li;
 }
+/* ---------- arrastrar y soltar (mouse y dedo) ---------- */
+function listOf(li) {
+  const parentGroup = li.parentElement.closest('.ed-row[data-gid]');
+  if (!parentGroup) return { list: draft.items, target: 'root' };
+  const g = draft.items.find((x) => x.id === parentGroup.dataset.gid);
+  return { list: childList(g), target: g.id };
+}
+function startDrag(e, item, list, li) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  const body = $('#ed-body');
+  const rect = li.getBoundingClientRect();
+  const ghost = li.querySelector('.ed-head').cloneNode(true);
+  ghost.className = 'ed-ghost';
+  ghost.style.width = rect.width + 'px';
+  document.body.append(ghost);
+  li.classList.add('is-dragging');
+  const mark = h('div', { class: 'ed-drop-line' });
+  let drop = null;
+  const move = (ev) => {
+    ghost.style.transform = `translate(${rect.left}px, ${ev.clientY - 28}px)`;
+    // desplazar el panel si el dedo llega al borde
+    const br = body.getBoundingClientRect();
+    if (ev.clientY < br.top + 40) body.scrollTop -= 10; else if (ev.clientY > br.bottom - 40) body.scrollTop += 10;
+    ghost.style.visibility = 'hidden';
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    ghost.style.visibility = '';
+    document.querySelectorAll('.ed-row.is-target').forEach((x) => x.classList.remove('is-target'));
+    mark.remove(); drop = null;
+    const row = under?.closest('#ed-body .ed-row');
+    if (!row || row === li || li.contains(row)) return;
+    const r = row.querySelector('.ed-head').getBoundingClientRect();
+    const isGroup = row.dataset.gid && item.type !== 'group';
+    const y = (ev.clientY - r.top) / r.height;
+    if (isGroup && y > 0.25 && y < 0.75) {
+      row.classList.add('is-target');
+      drop = { into: row.dataset.gid };
+    } else {
+      const before = y < 0.5;
+      const { list: toList, target } = listOf(row);
+      if (item.type === 'group' && target !== 'root') return; // un grupo no va dentro de otro
+      const idx = toList.findIndex((x) => x.id === row.dataset.id) + (before ? 0 : 1);
+      row.parentElement.insertBefore(mark, before ? row : row.nextSibling);
+      drop = { target, index: idx };
+    }
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    ghost.remove(); mark.remove(); li.classList.remove('is-dragging');
+    document.querySelectorAll('.ed-row.is-target').forEach((x) => x.classList.remove('is-target'));
+    if (!drop) return;
+    if (drop.into) {
+      const g = draft.items.find((x) => x.id === drop.into);
+      if (g.locked && !store.draftGroups[g.id]) {
+        pendingDrop = { item, fromList: list, target: g.id };
+        openId = g.id; paint();
+        toast(`Escribe el PIN de ${g.title} para añadir "${item.title}"`);
+        setTimeout(() => document.querySelector('.vault-note input')?.focus(), 50);
+        return;
+      }
+      moveItem(item, list, g.id);
+      toast(`"${item.title}" se añadió a ${g.title}`);
+    } else moveItem(item, list, drop.target, drop.index);
+  };
+  move(e);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+
 function confirmDelete(item) {
   // confirmación en línea (sin ventanas del navegador): segundo clic dentro de 3 s
   if (confirmDelete.last === item.id && Date.now() - confirmDelete.at < 3000) return true;

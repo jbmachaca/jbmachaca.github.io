@@ -72,5 +72,6 @@ export const I = {
   plus: (s) => ui('<path d="M12 5v14M5 12h14"/>', s),
   image: (s) => ui('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>', s),
   upload: (s) => ui('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', s),
+  grip: (s) => ui('<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>', s),
   check: (s) => ui('<path d="m5 12.5 4.5 4.5L19 7.5"/>', s),
 };
