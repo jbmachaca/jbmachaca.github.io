@@ -147,7 +147,8 @@ var ACCIONES = {
     validarHorario_(r.fecha, hora);
     var operacion = String(r.operacion || "").replace(/\D/g, "").slice(0, 14);
     var foto = String(r.comprobante || "");
-    if (!/^data:image\/(jpeg|png|webp);base64,/.test(foto)) throw new Error("Adjunta la foto de tu Yape.");
+    // La captura del Yape ahora la envía el cliente por WhatsApp; aquí es opcional.
+    if (foto && !/^data:image\/(jpeg|png|webp);base64,/.test(foto)) foto = "";
     if (foto.length > 4000000) throw new Error("La foto es muy pesada. Prueba con una captura de pantalla.");
     var lock = bloquear_();
     var cita, pago;
@@ -163,8 +164,8 @@ var ACCIONES = {
       hoja_("Citas").appendRow(COLUMNAS.Citas.map(function (k) { return cita[k]; }));
       hoja_("Pagos").appendRow(COLUMNAS.Pagos.map(function (k) { return pago[k]; }));
     } finally { lock.releaseLock(); }
-    // La foto se guarda después de soltar el candado para no hacer esperar a otros.
-    try {
+    // La foto (si vino) se guarda después de soltar el candado para no hacer esperar a otros.
+    if (foto) try {
       var tipo = foto.slice(5, foto.indexOf(";")), datos = Utilities.base64Decode(foto.slice(foto.indexOf(",") + 1));
       var archivo = carpeta_().createFile(Utilities.newBlob(datos, tipo, cita.id + " - " + c.nombre + ".jpg"));
       pago.comprobante = archivo.getUrl();
@@ -364,7 +365,7 @@ function sumarDias_(f, n) {
 function avisarCita_(c, p) {
   try {
     var corte = NEGOCIO.cortes[c.corte].nombre, barbero = NEGOCIO.barberos[c.barbero];
-    var pago = "Yape" + (p.operacion ? ", operación " + p.operacion : "") + " (por verificar)" +
+    var pago = "Yape" + (p.operacion ? ", operación " + p.operacion : "") + " (captura por WhatsApp, por verificar)" +
       (p.comprobante ? ' · <a href="' + p.comprobante + '">ver comprobante</a>' : "");
     var cuerpo = "<p><b>" + c.id + "</b> · " + corte + " · " + c.fecha + " a las " + c.hora + ":00 con " + barbero + "</p>" +
       "<p>Total: S/ " + Number(c.total).toFixed(2) + " · " + pago + "</p>";

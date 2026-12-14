@@ -86,12 +86,30 @@ export function Esferas() {
 
 /** Gorro de Papá Noel que se mece sobre la cabeza del koala. */
 export function Gorro() {
+  // Borde de piel: círculos que se superponen para que se vea esponjoso.
+  const piel = [[22, 118, 15], [40, 121, 16], [60, 123, 16], [80, 123, 16], [100, 121, 16], [119, 117, 15], [136, 111, 13],
+    [30, 108, 12], [52, 111, 13], [74, 112, 13], [96, 110, 13], [116, 106, 12]];
+  const pompon = [[172, 96, 14], [162, 88, 9], [182, 88, 9], [184, 104, 9], [164, 106, 9], [173, 84, 8]];
   return (
-    <svg className="gorro" viewBox="0 0 120 90" aria-hidden="true">
-      <path d="M14 70 C 30 30, 62 6, 92 16 C 104 20, 108 34, 104 52 L 96 50 C 96 38, 90 30, 80 30 C 64 32, 54 50, 50 70 Z" fill="#d93a33" />
-      <path d="M40 66 C 52 40, 70 28, 88 30" stroke="#a9221d" strokeWidth="3" fill="none" opacity=".5" />
-      <circle cx="102" cy="56" r="10" fill="#fff" />
-      <rect x="6" y="62" width="60" height="18" rx="9" fill="#fff" />
+    <svg className="gorro" viewBox="0 0 200 150" aria-hidden="true">
+      <defs>
+        <linearGradient id="gRojo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ff5a4e" /><stop offset=".55" stopColor="#d7261e" /><stop offset="1" stopColor="#8f1310" />
+        </linearGradient>
+        <radialGradient id="gPiel" cx=".4" cy=".35" r=".7">
+          <stop offset="0" stopColor="#ffffff" /><stop offset=".7" stopColor="#f1eef4" /><stop offset="1" stopColor="#cfc8d8" />
+        </radialGradient>
+      </defs>
+      {/* cuerpo del gorro, caído hacia la derecha */}
+      <path d="M14 112 C 22 64, 58 22, 106 14 C 140 9, 168 26, 176 58 C 179 72, 177 84, 172 94 C 166 78, 156 64, 140 58 C 132 76, 134 96, 140 110 Z" fill="url(#gRojo)" />
+      {/* pliegue y brillo */}
+      <path d="M140 58 C 150 46, 166 50, 172 94 C 164 74, 154 62, 140 58 Z" fill="#7d0f0c" opacity=".55" />
+      <path d="M38 96 C 48 62, 74 36, 108 28" stroke="#ff9a8c" strokeWidth="7" strokeLinecap="round" fill="none" opacity=".35" />
+      {/* borde de piel */}
+      <g fill="url(#gPiel)">{piel.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
+      <path d="M14 124 C 50 134, 100 132, 140 116" stroke="#b9b0c6" strokeWidth="3" fill="none" opacity=".5" />
+      {/* pompón */}
+      <g fill="url(#gPiel)">{pompon.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
     </svg>
   );
 }
