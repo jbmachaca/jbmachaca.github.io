@@ -5,96 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reservas · Mikoala Barber Shop</title>
 <meta name="description" content="Separa tu corte en Mikoala Barber Shop (Mercado Santa Rosa, Tacna). 10% de descuento reservando aquí.">
-<meta name="theme-color" content="#141116">
+<meta name="theme-color" content="#120f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mikoala">
+<meta property="og:title" content="Mikoala Barber Shop · Reserva tu corte">
+<meta property="og:description" content="Elige corte, día y barbero. 10% de descuento reservando en la app.">
+<meta property="og:image" content="img/icon-512.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="icon" href="img/icon-180.png">
+<link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Playfair+Display:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="./assets/index-CUHDKCts.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D0KHchSd.css">
 </head>
 <body>
-<header class="top">
-  <div class="top-inner">
-    <a class="brand" href="./" aria-label="Mikoala Barber Shop, inicio">
-      <img src="img/logo.webp" alt="" width="56" height="38">
-      <span><b>Mikoala</b><small>Barber Shop</small></span>
-    </a>
-    <nav class="top-actions">
-      <button class="link-btn" id="btnMisCitas" type="button">Mis citas</button>
-      <button class="chip-btn" id="btnCuenta" type="button">Ingresar</button>
-    </nav>
-  </div>
-</header>
-
-<main id="app">
-  <section class="hero">
-    <img class="hero-logo" src="img/logo.webp" alt="Logo de Mikoala Barber Shop: un koala con corbatín" width="276" height="186">
-    <h1>Separa tu corte</h1>
-    <p class="hero-sub">Elige tu corte, el día y el barbero. Atendemos todos los días en el Mercado Santa Rosa, Tacna.</p>
-    <p class="promo"><strong>10% de descuento</strong> por reservar desde aquí</p>
-  </section>
-
-  <!-- Paso 1 -->
-  <section class="step" id="paso1" aria-labelledby="t1">
-    <h2 id="t1"><span class="num">1</span> Elige tu corte</h2>
-    <div class="cortes" id="cortes" role="radiogroup" aria-label="Tipo de corte"></div>
-  </section>
-
-  <!-- Paso 2 -->
-  <section class="step" id="paso2" aria-labelledby="t2">
-    <h2 id="t2"><span class="num">2</span> Elige el día</h2>
-    <div class="dias" id="dias" role="radiogroup" aria-label="Día"></div>
-  </section>
-
-  <!-- Paso 3 -->
-  <section class="step" id="paso3" aria-labelledby="t3">
-    <h2 id="t3"><span class="num">3</span> Elige hora y barbero</h2>
-    <p class="hint" id="resumenDia"></p>
-    <div class="leyenda" aria-hidden="true">
-      <span><i class="dot libre"></i>Libre</span>
-      <span><i class="dot ocupado"></i>Ocupado</span>
-      <span><i class="dot tuya"></i>Tu cita</span>
-    </div>
-    <div class="grilla-wrap">
-      <table class="grilla" id="grilla">
-        <caption class="sr-only">Horarios libres y ocupados por barbero</caption>
-      </table>
-    </div>
-  </section>
-
-  <section class="step" id="paso4" aria-labelledby="t4">
-    <h2 id="t4"><span class="num">4</span> Confirma y paga</h2>
-    <div class="resumen" id="resumen"><p class="hint">Completa los pasos de arriba.</p></div>
-  </section>
-
-  <footer class="pie">
-    <p><b>Mikoala Barber Shop</b> · Mercado Santa Rosa, Tacna</p>
-    <p><a href="https://wa.me/51964335238" target="_blank" rel="noopener">WhatsApp +51 964 335 238</a></p>
-    <p class="demo-nota">Versión de prueba: las cuentas, los pagos y las citas se guardan solo en este teléfono. No se cobra nada.</p>
-  </footer>
-</main>
-
-<div class="barra" id="barra" hidden>
-  <div class="barra-txt" id="barraTxt"></div>
-  <button class="btn-oro" id="btnContinuar" type="button">Reservar</button>
-</div>
-
-<dialog class="hoja" id="hoja" aria-labelledby="hojaTitulo">
-  <div class="hoja-cab">
-    <h3 id="hojaTitulo"></h3>
-    <button class="cerrar" type="button" id="hojaCerrar" aria-label="Cerrar">&times;</button>
-  </div>
-  <div class="hoja-cuerpo" id="hojaCuerpo"></div>
-</dialog>
-
-<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-
-<script src="config.js"></script>
-<script src="app.js"></script>
+<div id="root"></div>
 </body>
 </html>
