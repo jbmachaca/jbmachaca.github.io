@@ -14,11 +14,11 @@ window.MIKOALA = {
     { id: "tendencia", nombre: "Tendencia", lema: "Estilo de otro nivel",     precio: 30, estrellas: 5 }
   ],
 
-  // Nombres provisionales: cámbialos por los de tus barberos.
+  // Tus barberos (el orden es el de las columnas).
   barberos: [
-    { id: "b1", nombre: "Barbero 1" },
-    { id: "b2", nombre: "Barbero 2" },
-    { id: "b3", nombre: "Barbero 3" }
+    { id: "b1", nombre: "Gelmuth" },
+    { id: "b2", nombre: "Fernando" },
+    { id: "b3", nombre: "Jhossep" }
   ],
 
   // Horario de atención por día (0 = domingo ... 6 = sábado).
