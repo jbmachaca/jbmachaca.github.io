@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CONFIG } from "../config";
-import { alternarBloqueo, cargarAgenda, ErrorSesion, loginBarbero, marcarCita, type Agenda } from "../lib/backend";
+import { alternarBloqueo, cargarAgenda, ErrorSesion, loginBarbero, marcarCita, marcarPago, type Agenda } from "../lib/backend";
 import {
-  aviso, claveSlot, corteDe, deIso, diaCorto, ETIQUETA_ESTADO, esPasado, fechaLarga, horaCorta, horasDe,
+  aviso, claveSlot, corteDe, deIso, diaCorto, ETIQUETA_ESTADO, ETIQUETA_PAGO, esPasado, fechaLarga, horaCorta, horasDe,
   listaDias, mayus, mesCorto, ocupadoDemo, REMOTO, soles, useAhora, useDB, type Cita, type EstadoCita,
 } from "../lib/datos";
 import { Campo, soloDigitos } from "./Campo";
@@ -73,8 +73,9 @@ export function PanelBarbero({ onSalir }: { onSalir: () => void }) {
     catch (e) { if (e instanceof ErrorSesion) { aviso(e.message); onSalir(); } else aviso((e as Error).message); }
     finally { setTrabajando(null); }
   };
-  const MSG: Partial<Record<EstadoCita, string>> = { atendida: "Marcada como atendida", "no-vino": "Marcada: no vino", pagada: "Pago verificado" };
+  const MSG: Partial<Record<EstadoCita, string>> = { atendida: "Marcada como atendida", "no-vino": "Marcada: no vino", reservada: "Cita reabierta" };
   const marcar = (c: Cita, estado: EstadoCita) => hacer(c.id, () => marcarCita(c.id, estado), MSG[estado] || "Listo");
+  const verificar = (c: Cita) => hacer(c.id, () => marcarPago(c.id, "verificado"), "Pago verificado");
   const bloquear = (f: string, h: number, b: string, k: string) => hacer(k, () => alternarBloqueo(f, h, b), "Listo");
 
   return (
@@ -127,15 +128,16 @@ export function PanelBarbero({ onSalir }: { onSalir: () => void }) {
                 const quienTag = quien === "todos" && <span className="tag-barbero">{b.nombre}</span>;
                 if (cita) return (
                   <div key={b.id} className={`item item-cita est-${cita.estado}`}>
-                    <div className="item-top">{quienTag}<span className="estado">{ETIQUETA_ESTADO[cita.estado]}</span></div>
+                    <div className="item-top">{quienTag}<span className="estado">{cita.estado === "reservada" || !ETIQUETA_ESTADO[cita.estado] ? ETIQUETA_PAGO[cita.pagoEstado || "por-verificar"] : ETIQUETA_ESTADO[cita.estado]}</span></div>
                     <b>{cita.nombre}</b>
                     <span className="item-sub">{corteDe(cita.corte).nombre} · {soles(cita.total)} · {cita.pago} · {cita.id}</span>
                     <div className="item-acc">
-                      {cita.estado === "por-verificar" && <button type="button" className="mini ok" disabled={ocup} onClick={() => marcar(cita, "pagada")}>Pago verificado</button>}
-                      {["por-verificar", "pagada", "en-local"].includes(cita.estado) ? <>
+                      {(cita.pagoEstado || "por-verificar") === "por-verificar" && <button type="button" className="mini ok" disabled={ocup} onClick={() => verificar(cita)}>Pago verificado</button>}
+                      {cita.comprobante && <a className="mini" href={cita.comprobante} target="_blank" rel="noopener">Ver comprobante</a>}
+                      {!["atendida", "no-vino", "cancelada"].includes(cita.estado) ? <>
                         <button type="button" className="mini ok" disabled={ocup} onClick={() => marcar(cita, "atendida")}>Atendido</button>
                         <button type="button" className="mini" disabled={ocup} onClick={() => marcar(cita, "no-vino")}>No vino</button>
-                      </> : <button type="button" className="mini" disabled={ocup} onClick={() => marcar(cita, cita.pago.startsWith("Yape") ? "pagada" : "en-local")}>Deshacer</button>}
+                      </> : <button type="button" className="mini" disabled={ocup} onClick={() => marcar(cita, "reservada")}>Deshacer</button>}
                       <a className="mini" href={`https://wa.me/51${cita.cel}`} target="_blank" rel="noopener">WhatsApp</a>
                     </div>
                   </div>

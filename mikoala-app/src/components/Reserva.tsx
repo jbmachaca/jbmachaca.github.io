@@ -1,12 +1,12 @@
 import { CONFIG } from "../config";
 import {
-  barberoDe, conDcto, corteDe, deIso, diaCorto, estadoSlot, fechaLarga, horaCorta, horaTxt, horasDe,
+  barberosLibres, conDcto, corteDe, deIso, diaCorto, estadoHora, fechaLarga, horaCorta, horaTxt, horasDe,
   libresDe, listaDias, mayus, mesCorto, soles, useAhora, useDB,
 } from "../lib/datos";
 
-export interface Seleccion { corte: string | null; fecha: string; hora: number | null; barbero: string | null }
+export interface Seleccion { corte: string | null; fecha: string; hora: number | null }
 type Set = (s: Seleccion) => void;
-export const completa = (s: Seleccion) => !!(s.corte && s.fecha && s.hora !== null && s.barbero);
+export const completa = (s: Seleccion) => !!(s.corte && s.fecha && s.hora !== null);
 
 export function Cortes({ sel, set }: { sel: Seleccion; set: Set }) {
   return (
@@ -41,7 +41,7 @@ export function Dias({ sel, set }: { sel: Seleccion; set: Set }) {
         const n = libresDe(db, f);
         return (
           <button key={f} type="button" role="radio" className="dia" aria-checked={sel.fecha === f}
-            aria-label={`${fechaLarga(f)}, ${n} horarios libres`} onClick={() => set({ ...sel, fecha: f, hora: null, barbero: null })}>
+            aria-label={`${fechaLarga(f)}, ${n} horarios libres`} onClick={() => set({ ...sel, fecha: f, hora: null })}>
             <span className="sem">{i === 0 ? "Hoy" : i === 1 ? "Mañana" : diaCorto(f)}</span>
             <span className="n">{deIso(f).getDate()}</span>
             <span className="mes">{mesCorto(f)}</span>
@@ -53,6 +53,7 @@ export function Dias({ sel, set }: { sel: Seleccion; set: Set }) {
   );
 }
 
+/** Horas del día: libre si al menos un barbero está libre. El barbero se asigna solo. */
 export function Grilla({ sel, set }: { sel: Seleccion; set: Set }) {
   const db = useDB(); useAhora();
   const f = sel.fecha, horas = horasDe(f), h = CONFIG.horario[deIso(f).getDay()];
@@ -61,39 +62,27 @@ export function Grilla({ sel, set }: { sel: Seleccion; set: Set }) {
     <>
       <p className="hint">
         {h ? <><b>{mayus(fechaLarga(f))}</b>: atendemos de {horaCorta(h.abre)} a {horaCorta(h.cierra)}.{" "}
-          {db.cargando ? "Cargando horarios…" : n ? <>Quedan <b>{n}</b> horarios libres.</> : "Ya no quedan horarios libres; prueba otro día."}</> : null}
+          {db.cargando ? "Cargando horarios…" : n ? <>Quedan <b>{n}</b> horas libres.</> : "Ya no quedan horas libres; prueba otro día."}</> : null}
       </p>
       <div className="leyenda" aria-hidden="true">
-        <span><i className="dot libre" />Libre</span><span><i className="dot ocupado" />Ocupado</span><span><i className="dot tuya" />Tu cita</span>
+        <span><i className="dot libre" />Libre</span><span><i className="dot ocupado" />Lleno</span><span><i className="dot tuya" />Tu cita</span>
       </div>
       {db.sinConexion && <p className="error" role="alert">No pudimos cargar los horarios. Revisa tu internet; lo intentaremos de nuevo solos.</p>}
-      <div className={`grilla-wrap${db.cargando ? " cargando" : ""}`} aria-busy={db.cargando || undefined}>
-        <table className="grilla">
-          <caption className="sr-only">Horarios del {fechaLarga(f)} por barbero</caption>
-          <thead><tr><th scope="col">Hora</th>{CONFIG.barberos.map((b) => <th key={b.id} scope="col">{b.nombre}</th>)}</tr></thead>
-          <tbody>
-            {!horas.length && <tr><td colSpan={CONFIG.barberos.length + 1} className="cerrado">Ese día no atendemos.</td></tr>}
-            {horas.map((hr) => (
-              <tr key={hr}>
-                <th scope="row">{horaCorta(hr)}</th>
-                {CONFIG.barberos.map((b) => {
-                  const est = estadoSlot(db, f, hr, b.id), elegido = sel.hora === hr && sel.barbero === b.id;
-                  const txt = { libre: elegido ? "Elegido" : "Libre", ocupado: "Ocupado", pasado: "—", tuya: "Tu cita" }[est];
-                  return (
-                    <td key={b.id}>
-                      <button type="button" className={`slot ${est}${elegido ? " elegido" : ""}`} disabled={est !== "libre"}
-                        aria-pressed={est === "libre" ? elegido : undefined} aria-label={`${horaTxt(hr)} con ${b.nombre}: ${txt}`}
-                        onClick={() => set(elegido ? { ...sel, hora: null, barbero: null } : { ...sel, hora: hr, barbero: b.id })}>
-                        {txt}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className={`horas${db.cargando ? " cargando" : ""}`} role="radiogroup" aria-label={`Horas del ${fechaLarga(f)}`} aria-busy={db.cargando || undefined}>
+        {!horas.length && <p className="cerrado">Ese día no atendemos.</p>}
+        {horas.map((hr) => {
+          const est = estadoHora(db, f, hr), elegido = sel.hora === hr, libres = barberosLibres(db, f, hr).length;
+          const sub = { libre: elegido ? "Elegida" : libres === 1 ? "Último cupo" : `${libres} cupos`, lleno: "Lleno", pasado: "Ya pasó", tuya: "Tu cita" }[est];
+          return (
+            <button key={hr} type="button" role="radio" aria-checked={elegido} disabled={est !== "libre"}
+              className={`hora ${est}${elegido ? " elegido" : ""}${est === "libre" && libres === 1 ? " ultimo" : ""}`}
+              aria-label={`${horaTxt(hr)}: ${sub}`} onClick={() => set({ ...sel, hora: elegido ? null : hr })}>
+              <b>{horaCorta(hr)}</b><span>{sub}</span>
+            </button>
+          );
+        })}
       </div>
+      <p className="hint nota-barbero">Te asignamos uno de nuestros barberos ({CONFIG.barberos.map((b) => b.nombre).join(", ")}) según quién esté libre.</p>
     </>
   );
 }
@@ -106,11 +95,11 @@ export function Resumen({ sel, onReservar }: { sel: Seleccion; onReservar: () =>
       <div className="fila"><span>Corte</span><span>{c.nombre}</span></div>
       <div className="fila"><span>Día</span><span>{fechaLarga(sel.fecha)}</span></div>
       <div className="fila"><span>Hora</span><span>{horaTxt(sel.hora!)} (1 hora)</span></div>
-      <div className="fila"><span>Barbero</span><span>{barberoDe(sel.barbero!).nombre}</span></div>
+      <div className="fila"><span>Barbero</span><span>El que esté libre</span></div>
       <div className="fila"><span>Precio en carta</span><span>{soles(c.precio)}</span></div>
       <div className="fila dcto"><span>Descuento app ({Math.round(CONFIG.descuentoApp * 100)}%)</span><span>− {soles(c.precio - total)}</span></div>
       <div className="fila total"><span>Total</span><span>{soles(total)}</span></div>
-      <button type="button" className="btn-oro ancho" onClick={onReservar}>Reservar y pagar</button>
+      <button type="button" className="btn-oro ancho" onClick={onReservar}>Reservar y pagar con Yape</button>
     </div>
   );
 }
@@ -118,8 +107,8 @@ export function Resumen({ sel, onReservar }: { sel: Seleccion; onReservar: () =>
 export function Barra({ sel, onReservar }: { sel: Seleccion; onReservar: () => void }) {
   const c = sel.corte ? corteDe(sel.corte) : null;
   let titulo = "Elige tu corte", sub = "Paso 1 de 3";
-  if (c) { titulo = `${c.nombre} · ${soles(conDcto(c.precio))}`; sub = "Ahora elige hora y barbero"; }
-  if (c && sel.hora !== null && sel.barbero) sub = `${diaCorto(sel.fecha)} ${deIso(sel.fecha).getDate()}, ${horaTxt(sel.hora)} · ${barberoDe(sel.barbero).nombre}`;
+  if (c) { titulo = `${c.nombre} · ${soles(conDcto(c.precio))}`; sub = "Ahora elige el día y la hora"; }
+  if (c && sel.hora !== null) sub = `${diaCorto(sel.fecha)} ${deIso(sel.fecha).getDate()}, ${horaTxt(sel.hora)}`;
   return (
     <div className="barra">
       <div className="barra-txt"><b>{titulo}</b>{sub}</div>

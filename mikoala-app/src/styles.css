@@ -364,3 +364,36 @@ label.campo span { display: block; margin-bottom: 5px; }
 .nota-local { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 14px; }
 .grilla-wrap.cargando { opacity: .45; pointer-events: none; }
 .mini:disabled, .btn-texto:disabled { opacity: .5; cursor: progress; }
+
+/* ---------- Horas (barbero automático) ---------- */
+.horas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.horas.cargando { opacity: .45; pointer-events: none; }
+.horas .cerrado { grid-column: 1 / -1; }
+.hora {
+  display: grid; gap: 1px; justify-items: center; padding: 10px 4px; min-height: 60px; border-radius: 12px;
+  border: 1px solid rgba(63, 155, 110, .55); background: var(--libre-fondo); color: #9be0b9;
+}
+.hora b { font-family: var(--cond); font-weight: 500; font-size: 18px; color: var(--crema); }
+.hora span { font-size: 12px; font-weight: 600; }
+.hora.ultimo span { color: #f0c674; }
+.hora.lleno { background: var(--ocupado); border-color: transparent; color: #7d7084; cursor: not-allowed; }
+.hora.lleno b { color: #8a7d90; text-decoration: line-through; }
+.hora.pasado { background: transparent; border: 1px dashed #3a3042; color: #5a4f60; cursor: not-allowed; }
+.hora.pasado b { color: #5a4f60; }
+.hora.tuya { background: rgba(139, 108, 214, .22); border-color: var(--tuya); color: #d6c8ff; }
+.hora.elegido { background: var(--oro); border-color: var(--oro-claro); color: #1f1606; box-shadow: 0 0 0 3px rgba(216, 178, 106, .3); }
+.hora.elegido b { color: #1f1606; }
+@media (min-width: 600px) { .horas { grid-template-columns: repeat(4, 1fr); } }
+.nota-barbero { margin-top: 12px; }
+
+/* ---------- Comprobante ---------- */
+.paso-txt { margin: 0 0 8px; font-weight: 600; color: var(--crema); }
+.subir {
+  display: grid; justify-items: center; gap: 6px; padding: 18px; margin-bottom: 14px; cursor: pointer;
+  border: 1.5px dashed var(--oro); border-radius: 14px; background: rgba(216, 178, 106, .06); color: var(--oro-claro); font-weight: 600;
+}
+.subir input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.subir:focus-within { outline: 2px solid var(--oro-claro); outline-offset: 2px; }
+.subir img { max-height: 180px; max-width: 100%; border-radius: 8px; }
+.subir.listo { border-style: solid; }
+.centro { text-align: center; }

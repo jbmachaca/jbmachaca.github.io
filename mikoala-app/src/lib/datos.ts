@@ -2,12 +2,14 @@ import { useSyncExternalStore } from "react";
 import { CONFIG } from "../config";
 
 /* ---------- Tipos ---------- */
-export type EstadoCita = "por-verificar" | "pagada" | "en-local" | "cancelada" | "atendida" | "no-vino";
+export type EstadoCita = "reservada" | "atendida" | "no-vino" | "cancelada" | "por-verificar" | "pagada" | "en-local";
+export type EstadoPago = "por-verificar" | "verificado" | "rechazado";
 export const REMOTO = !!CONFIG.apiUrl;
 export interface Cita {
   id: string; email: string; nombre: string; cel: string;
   corte: string; fecha: string; hora: number; barbero: string;
   precio: number; total: number; pago: string; estado: EstadoCita; creada: string;
+  pagoEstado?: EstadoPago; comprobante?: string;
 }
 export interface Usuario { nombre: string; cel: string; email: string; red: string; clave: string }
 export interface DB {
@@ -114,8 +116,8 @@ export function estadoSlot(d: DB, fecha: string, hora: number, barbero: string):
   if (d.bloqueos.includes(claveSlot(fecha, hora, barbero))) return "ocupado";
   return ocupadoDemo(fecha, hora, barbero) ? "ocupado" : "libre";
 }
-export const libresDe = (d: DB, fecha: string) =>
-  horasDe(fecha).reduce((n, h) => n + CONFIG.barberos.filter((b) => estadoSlot(d, fecha, h, b.id) === "libre").length, 0);
+/** Cuántas horas del día tienen al menos un barbero libre. */
+export const libresDe = (d: DB, fecha: string) => horasDe(fecha).filter((h) => estadoHora(d, fecha, h) === "libre").length;
 
 /* ---------- Varios ---------- */
 export async function sha256(texto: string) {
@@ -128,15 +130,39 @@ export function luhn(num: string) {
   return s % 10 === 0;
 }
 export const ETIQUETA_ESTADO: Record<EstadoCita, string> = {
-  "por-verificar": "Yape por verificar", pagada: "Pagada", "en-local": "Paga en el local",
-  atendida: "Atendida", "no-vino": "No vino", cancelada: "Cancelada",
+  reservada: "Reservada", atendida: "Atendida", "no-vino": "No vino", cancelada: "Cancelada",
+  "por-verificar": "Reservada", pagada: "Reservada", "en-local": "Reservada",
 };
+export const ETIQUETA_PAGO: Record<EstadoPago, string> = { "por-verificar": "Yape por verificar", verificado: "Yape verificado", rechazado: "Yape rechazado" };
+export const activa = (c: Cita) => c.estado !== "cancelada";
 
-export function linkWhatsApp(cita: Cita, cancelar = false, numero = CONFIG.whatsapp) {
+/** Barberos libres a esa hora (para asignar uno solo). */
+export const barberosLibres = (d: DB, fecha: string, hora: number) => CONFIG.barberos.filter((b) => estadoSlot(d, fecha, hora, b.id) === "libre");
+export type EstadoHora = "libre" | "lleno" | "pasado" | "tuya";
+export function estadoHora(d: DB, fecha: string, hora: number): EstadoHora {
+  if (esPasado(fecha, hora)) return "pasado";
+  if (d.sesion && d.citas.some((c) => activa(c) && c.email === d.sesion && c.fecha === fecha && c.hora === hora)) return "tuya";
+  return barberosLibres(d, fecha, hora).length ? "libre" : "lleno";
+}
+/** Elige el barbero libre con menos citas ese día (lo mismo que hace el servidor). */
+export function elegirBarbero(d: DB, fecha: string, hora: number): string | null {
+  const libres = barberosLibres(d, fecha, hora);
+  if (!libres.length) return null;
+  const carga = (id: string) => d.citas.filter((c) => activa(c) && c.fecha === fecha && c.barbero === id).length;
+  const menor = Math.min(...libres.map((b) => carga(b.id)));
+  const emp = libres.filter((b) => carga(b.id) === menor);
+  return emp[Math.floor(Math.random() * emp.length)].id;
+}
+
+export function textoCita(cita: Cita) {
   const c = corteDe(cita.corte), b = barberoDe(cita.barbero);
+  return `Hola Mikoala, soy ${cita.nombre}. Reservé desde la app y envío mi comprobante de Yape:\n• Código: ${cita.id}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Yapeé: ${soles(cita.total)}${cita.pago.includes("op.") ? ` (${cita.pago})` : ""}${cita.comprobante ? `\n• Comprobante: ${cita.comprobante}` : ""}`;
+}
+export function linkWhatsApp(cita: Cita, cancelar = false, numero = CONFIG.whatsapp) {
+  const b = barberoDe(cita.barbero);
   const txt = cancelar
     ? `Hola Mikoala, soy ${cita.nombre}. Cancelo mi cita ${cita.id} del ${fechaLarga(cita.fecha)} a las ${horaTxt(cita.hora)} con ${b.nombre}.`
-    : `Hola Mikoala, soy ${cita.nombre}. Separé una cita desde la app:\n• Código: ${cita.id}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Total: ${soles(cita.total)} (${cita.pago})`;
+    : textoCita(cita);
   return `https://wa.me/${numero}?text=${encodeURIComponent(txt)}`;
 }
 export function descargarIcs(cita: Cita) {

@@ -11,7 +11,7 @@ import { aviso, cambiar, getDB, libresDe, listaDias, useDB } from "./lib/datos";
 
 type Ventana =
   | { tipo: "ingreso"; luego: "pago" | "citas" | null }
-  | { tipo: "pago" } | { tipo: "exito"; id: string } | { tipo: "citas" } | { tipo: "cuenta" } | { tipo: "barbero" };
+  | { tipo: "pago" } | { tipo: "exito"; id: string; foto: File | null } | { tipo: "citas" } | { tipo: "cuenta" } | { tipo: "barbero" };
 
 const LOGO = `${import.meta.env.BASE_URL}img/logo.webp`;
 
@@ -21,7 +21,7 @@ export function App() {
   const [modoBarbero, setModoBarbero] = useState(barberoActivo);
   const [sel, setSel] = useState<Seleccion>(() => {
     const d = listaDias();
-    return { corte: null, fecha: d.find((f) => libresDe(getDB(), f) > 0) || d[0], hora: null, barbero: null };
+    return { corte: null, fecha: d.find((f) => libresDe(getDB(), f) > 0) || d[0], hora: null };
   });
   const [ventana, setVentana] = useState<Ventana | null>(null);
   const [tituloIngreso, setTituloIngreso] = useState("Ingresa para reservar");
@@ -42,14 +42,14 @@ export function App() {
   let hoja = null;
   if (ventana) {
     const t = ventana.tipo;
-    const titulo = t === "ingreso" ? tituloIngreso : { pago: "Pagar tu cita", exito: "¡Cita separada!", citas: "Mis citas", cuenta: "Mi cuenta", barbero: "Acceso barberos" }[t];
+    const titulo = t === "ingreso" ? tituloIngreso : { pago: "Pagar tu cita", exito: "¡Cita reservada!", citas: "Mis citas", cuenta: "Mi cuenta", barbero: "Acceso barberos" }[t];
     hoja = (
       <Hoja titulo={titulo} onCerrar={cerrar}>
         {ventana.tipo === "ingreso" && <Ingreso setTitulo={setTituloIngreso} onListo={() => setVentana(ventana.luego ? { tipo: ventana.luego } : null)} />}
         {ventana.tipo === "pago" && usuario && <Pago sel={sel}
-          onPagado={(id) => { setSel({ ...sel, hora: null, barbero: null }); setVentana({ tipo: "exito", id }); }}
-          onOcupado={() => { setSel({ ...sel, hora: null, barbero: null }); cerrar(); aviso("Ese horario se acaba de ocupar. Elige otro, por favor."); }} />}
-        {ventana.tipo === "exito" && <Exito id={ventana.id} onCerrar={cerrar} />}
+          onPagado={(id, foto) => { setSel({ ...sel, hora: null }); setVentana({ tipo: "exito", id, foto }); }}
+          onOcupado={() => { setSel({ ...sel, hora: null }); cerrar(); aviso("Esa hora se acaba de llenar. Elige otra, por favor. Tu Yape sigue siendo válido."); }} />}
+        {ventana.tipo === "exito" && <Exito id={ventana.id} foto={ventana.foto} onCerrar={cerrar} />}
         {ventana.tipo === "citas" && <MisCitas onCerrar={cerrar} />}
         {ventana.tipo === "cuenta" && <Cuenta onCerrar={cerrar} />}
         {ventana.tipo === "barbero" && <IngresoBarbero onListo={() => { setModoBarbero(true); cerrar(); scrollTo(0, 0); }} />}
@@ -89,7 +89,7 @@ export function App() {
                 {adornos && <Gorro />}
               </div>
               <h1>Separa tu corte</h1>
-              <p className="hero-sub">Elige tu corte, el día y el barbero. Atendemos todos los días en el Mercado Santa Rosa, Tacna.</p>
+              <p className="hero-sub">Elige tu corte, el día y la hora. Te atiende el barbero que esté libre. Todos los días en el Mercado Santa Rosa, Tacna.</p>
               <p className="promo"><strong>10% de descuento</strong> por reservar desde aquí</p>
               {adornos && <p className="felices">¡Felices fiestas! Luce bien en Navidad y Año Nuevo.</p>}
             </section>
@@ -103,11 +103,11 @@ export function App() {
               <Dias sel={sel} set={setSel} />
             </section>
             <section className="step" aria-labelledby="t3">
-              <h2 id="t3"><span className="num">3</span> Elige hora y barbero</h2>
+              <h2 id="t3"><span className="num">3</span> Elige la hora</h2>
               <Grilla sel={sel} set={setSel} />
             </section>
             <section className="step" aria-labelledby="t4">
-              <h2 id="t4"><span className="num">4</span> Confirma y paga</h2>
+              <h2 id="t4"><span className="num">4</span> Paga con Yape</h2>
               <Resumen sel={sel} onReservar={reservar} />
             </section>
           </>
