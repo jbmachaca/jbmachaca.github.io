@@ -3,31 +3,46 @@ import { CONFIG } from "../config";
 import { cancelarCita, cerrarSesion, refrescar, reservarCita } from "../lib/backend";
 import {
   aviso, barberoDe, conDcto, corteDe, descargarIcs, ETIQUETA_ESTADO, esPasado, fechaLarga, horaTxt,
-  linkWhatsApp, pad, REMOTO, soles, useDB, type Cita,
+  linkWhatsApp, pad, REMOTO, soles, textoCita, useDB, type Cita,
 } from "../lib/datos";
 import { Campo, soloDigitos } from "./Campo";
 import type { Seleccion } from "./Reserva";
 
-const IconoTarjeta = () => (
-  <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><rect x="1" y="3.5" width="18" height="2.5" fill="currentColor" /></svg>
-);
+/** Achica la foto del comprobante para que suba rápido. */
+async function prepararFoto(archivo: File): Promise<string> {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/jpeg", 0.78);
+  } finally { URL.revokeObjectURL(url); }
+}
 
-/** Pago con Yape (al número de la barbería, con número de operación) o en el local. */
-export function Pago({ sel, onPagado, onOcupado }: { sel: Seleccion; onPagado: (id: string) => void; onOcupado: () => void }) {
+/** Pago solo con Yape: yapea, adjunta la captura y la cita queda reservada al instante. */
+export function Pago({ sel, onPagado, onOcupado }: { sel: Seleccion; onPagado: (id: string, foto: File | null) => void; onOcupado: () => void }) {
   const c = corteDe(sel.corte!), total = conDcto(c.precio);
-  const [metodo, setMetodo] = useState<"yape" | "local">("yape");
   const [err, setErr] = useState("");
   const [procesando, setProcesando] = useState(false);
   const [operacion, setOperacion] = useState("");
+  const [foto, setFoto] = useState<{ archivo: File; datos: string } | null>(null);
   const numeroYape = CONFIG.yape.numero.replace(/\D/g, "");
 
+  const elegirFoto = async (archivo?: File) => {
+    if (!archivo) return;
+    setErr("");
+    try { setFoto({ archivo, datos: await prepararFoto(archivo) }); }
+    catch { setErr("No pudimos abrir esa imagen. Prueba con una captura de pantalla."); }
+  };
   const confirmar = async (e: FormEvent) => {
     e.preventDefault();
-    if (metodo === "yape" && (operacion.length < 6 || operacion.length > 14)) return setErr("Escribe el número de operación que te muestra Yape (de 6 a 14 números).");
+    if (!foto) return setErr("Adjunta la captura de tu Yape para reservar.");
     setProcesando(true); setErr("");
     try {
-      const cita = await reservarCita({ corte: c.id, fecha: sel.fecha, hora: sel.hora!, barbero: sel.barbero!, metodo, operacion });
-      onPagado(cita.id);
+      const cita = await reservarCita({ corte: c.id, fecha: sel.fecha, hora: sel.hora!, operacion, comprobante: foto.datos });
+      onPagado(cita.id, foto.archivo);
     } catch (e) {
       const m = (e as Error).message;
       if (m === "OCUPADO") return onOcupado();
@@ -39,60 +54,54 @@ export function Pago({ sel, onPagado, onOcupado }: { sel: Seleccion; onPagado: (
   };
 
   return (
-    <>
+    <form onSubmit={confirmar} noValidate>
       <div className="monto">
         <div className="lbl">{c.nombre} · {fechaLarga(sel.fecha)}, {horaTxt(sel.hora!)}</div>
         <div className="val"><small>S/</small>{total.toFixed(2)}</div>
         <div className="ahorro">Ahorras {soles(c.precio - total)} por reservar en la app</div>
       </div>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" className="tab" aria-selected={metodo === "yape"} onClick={() => { setErr(""); setMetodo("yape"); }}><span className="yape-dot" />Yape</button>
-        <button type="button" role="tab" className="tab" aria-selected={metodo === "local"} onClick={() => { setErr(""); setMetodo("local"); }}><IconoTarjeta />Pagar en el local</button>
+      <div className="yape-caja">
+        <span>1. Yapea <b>{soles(total)}</b> a</span>
+        <b className="yape-num">{CONFIG.yape.numero}</b>
+        <span>{CONFIG.yape.titular}</span>
+        <button type="button" className="mini" onClick={copiar}>Copiar número</button>
       </div>
-      <form onSubmit={confirmar} noValidate>
-        {metodo === "yape" ? (<>
-          <div className="yape-caja">
-            <span>Yapea <b>{soles(total)}</b> a</span>
-            <b className="yape-num">{CONFIG.yape.numero}</b>
-            <span>{CONFIG.yape.titular}</span>
-            <button type="button" className="mini" onClick={copiar}>Copiar número</button>
-          </div>
-          <ol className="pasos-yape">
-            <li>Abre <b>Yape</b> y yapea el monto exacto a ese número.</li>
-            <li>En la constancia busca el <b>Nro. de operación</b>.</li>
-            <li>Escríbelo aquí. Tu barbero lo verifica.</li>
-          </ol>
-          <Campo etiqueta="Número de operación de Yape" inputMode="numeric" autoComplete="off" maxLength={14}
-            value={operacion} invalido={!!err} onChange={(e) => { setErr(""); setOperacion(soloDigitos(e.target.value, 14)); }} />
-        </>) : (
-          <p className="nota-local">Separas tu cita ahora y pagas <b>{soles(total)}</b> al llegar, con efectivo, Yape o tarjeta de débito. Mantienes el 10% de descuento.</p>
-        )}
-        <p className="error" role="alert">{err}</p>
-        {!REMOTO && <div className="demo-caja"><b>Modo de prueba:</b> la cita se guarda solo en este teléfono.</div>}
-        <button className="btn-oro ancho" disabled={procesando}>
-          {procesando ? "Separando tu cita…" : metodo === "yape" ? "Ya yapeé, separar mi cita" : "Separar mi cita"}
-        </button>
-      </form>
-    </>
+      <p className="paso-txt">2. Adjunta la captura de la constancia de Yape.</p>
+      <label className={`subir${foto ? " listo" : ""}`}>
+        <input type="file" accept="image/*" onChange={(e) => elegirFoto(e.target.files?.[0])} />
+        {foto ? <><img src={foto.datos} alt="Tu comprobante de Yape" /><span>Cambiar foto</span></>
+          : <><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" /></svg><span>Subir captura del Yape</span></>}
+      </label>
+      <Campo etiqueta="Nro. de operación (opcional)" inputMode="numeric" autoComplete="off" maxLength={14}
+        value={operacion} onChange={(e) => { setErr(""); setOperacion(soloDigitos(e.target.value, 14)); }} />
+      <p className="error" role="alert">{err}</p>
+      {!REMOTO && <div className="demo-caja"><b>Modo de prueba:</b> la cita se guarda solo en este teléfono.</div>}
+      <button className="btn-oro ancho" disabled={procesando}>{procesando ? "Reservando tu cita…" : "3. Reservar mi cita"}</button>
+    </form>
   );
 }
 
-export function Exito({ id, onCerrar }: { id: string; onCerrar: () => void }) {
+export function Exito({ id, foto, onCerrar }: { id: string; foto: File | null; onCerrar: () => void }) {
   const cita = useDB().citas.find((c) => c.id === id)!;
   const c = corteDe(cita.corte), b = barberoDe(cita.barbero);
+  const puedeCompartir = !!foto && typeof navigator.canShare === "function" && navigator.canShare({ files: [foto] });
+  const compartir = async () => {
+    try { await navigator.share({ files: [foto!], text: textoCita(cita) }); } catch { /* la persona cerró el menú */ }
+  };
   return (
     <>
       <div className="exito">
         <div className="check" aria-hidden="true">✓</div>
-        <p>Te esperamos el <b>{fechaLarga(cita.fecha)}</b> a las <b>{horaTxt(cita.hora)}</b> con <b>{b.nombre}</b>.</p>
-        <p>{c.nombre} · <b>{soles(cita.total)}</b> · {ETIQUETA_ESTADO[cita.estado]}</p>
-        {cita.estado === "por-verificar" && <p className="hint">Tu barbero revisará tu Yape. Te enviamos el resumen a tu correo.</p>}
+        <p>Tu cita quedó reservada para el <b>{fechaLarga(cita.fecha)}</b> a las <b>{horaTxt(cita.hora)}</b></p>
+        <p>Te atenderá <b>{b.nombre}</b> · {c.nombre} · {soles(cita.total)}</p>
         <p>Código de tu cita<br /><span className="codigo">{cita.id}</span></p>
       </div>
+      <p className="hint centro">Último paso: envía tu comprobante al WhatsApp de la barbería.</p>
       <div className="pila">
-        <a className="btn-oro ancho" href={linkWhatsApp(cita)} target="_blank" rel="noopener">Avisar por WhatsApp</a>
+        <a className="btn-oro ancho" href={linkWhatsApp(cita)} target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+        {puedeCompartir && <button type="button" className="btn-linea" onClick={compartir}>Compartir la foto del Yape</button>}
         <button type="button" className="btn-linea" onClick={() => descargarIcs(cita)}>Agregar a mi calendario</button>
-        <button type="button" className="btn-linea" onClick={onCerrar}>Listo</button>
+        <button type="button" className="btn-texto" onClick={onCerrar}>Listo</button>
       </div>
     </>
   );

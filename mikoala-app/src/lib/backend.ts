@@ -4,8 +4,8 @@
  */
 import { CONFIG } from "../config";
 import {
-  aviso, cambiar, citaEn, claveSlot, conDcto, corteDe, estadoSlot, getDB, REMOTO, sha256,
-  type Cita, type EstadoCita, type Usuario,
+  aviso, cambiar, citaEn, claveSlot, conDcto, corteDe, elegirBarbero, getDB, REMOTO, sha256,
+  type Cita, type EstadoCita, type EstadoPago, type Usuario,
 } from "./datos";
 
 export class ErrorSesion extends Error {}
@@ -124,15 +124,16 @@ export function cerrarSesion() {
 }
 
 /* ---------- Citas ---------- */
-export interface NuevaCita { corte: string; fecha: string; hora: number; barbero: string; metodo: "yape" | "local"; operacion: string }
+export interface NuevaCita { corte: string; fecha: string; hora: number; operacion: string; comprobante: string }
 
-/** Separa la cita. Lanza Error("OCUPADO") si alguien la tomó antes. */
+/** Reserva la cita con el barbero libre que toque. Lanza Error("OCUPADO") si ya no queda ninguno. */
 export async function reservarCita(n: NuevaCita): Promise<Cita> {
   const d0 = getDB();
   if (REMOTO) {
     try {
       const cita = await llamar<Cita>("reservar", { token: d0.token, ...n });
       cambiar((d) => { d.citas = [cita, ...d.citas.filter((c) => !(c.fecha === cita.fecha && c.hora === cita.hora && c.barbero === cita.barbero))]; });
+      refrescar();
       return cita;
     } catch (e) {
       if (e instanceof ErrorSesion) cerrarSesion();
@@ -141,12 +142,13 @@ export async function reservarCita(n: NuevaCita): Promise<Cita> {
     }
   }
   await new Promise((r) => setTimeout(r, 900));
-  if (estadoSlot(getDB(), n.fecha, n.hora, n.barbero) !== "libre") throw new Error("OCUPADO");
+  const barbero = elegirBarbero(getDB(), n.fecha, n.hora);
+  if (!barbero) throw new Error("OCUPADO");
   const u = d0.usuarios[d0.sesion!], c = corteDe(n.corte);
   const cita: Cita = {
     id: "MK-" + Math.random().toString(36).slice(2, 6).toUpperCase(), email: u.email, nombre: u.nombre, cel: u.cel,
-    corte: c.id, fecha: n.fecha, hora: n.hora, barbero: n.barbero, precio: c.precio, total: conDcto(c.precio),
-    pago: n.metodo === "yape" ? `Yape op. ${n.operacion}` : "Paga en el local", estado: n.metodo === "yape" ? "por-verificar" : "en-local",
+    corte: c.id, fecha: n.fecha, hora: n.hora, barbero, precio: c.precio, total: conDcto(c.precio),
+    pago: n.operacion ? `Yape op. ${n.operacion}` : "Yape", estado: "reservada", pagoEstado: "por-verificar",
     creada: new Date().toISOString(),
   };
   cambiar((d) => { d.citas.push(cita); });
@@ -195,6 +197,11 @@ export async function cargarAgenda(): Promise<Agenda> {
 export async function marcarCita(id: string, estado: EstadoCita) {
   if (REMOTO) await conBarbero("marcar", { id, estado });
   else cambiar((d) => { const c = d.citas.find((x) => x.id === id); if (c) c.estado = estado; });
+}
+
+export async function marcarPago(id: string, estado: EstadoPago) {
+  if (REMOTO) await conBarbero("marcarPago", { id, estado });
+  else cambiar((d) => { const c = d.citas.find((x) => x.id === id); if (c) c.pagoEstado = estado; });
 }
 
 export async function alternarBloqueo(fecha: string, hora: number, barbero: string) {

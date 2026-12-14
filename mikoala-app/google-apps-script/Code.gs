@@ -6,6 +6,7 @@
  *  2. Escribe la clave de barberos (6 números) en CLAVE_BARBERO, aquí abajo. Guarda.
  *     Arriba elige la función "configurar" y toca Ejecutar. Acepta los permisos.
  *     Luego borra la clave de CLAVE_BARBERO (deja "") y guarda: ya quedó guardada cifrada.
+ *     (Te pedirá permiso para la hoja, enviar correos y guardar los comprobantes en tu Drive.)
  *  3. Implementar > Nueva implementación > tipo "Aplicación web".
  *     Ejecutar como: Yo. Quién tiene acceso: Cualquier usuario. Copia la URL que termina en /exec.
  *
@@ -27,8 +28,9 @@ var NEGOCIO = {
 };
 
 var COLUMNAS = {
-  Citas: ["id", "creada", "email", "nombre", "celular", "corte", "fecha", "hora", "barbero", "precio", "total", "metodo_pago", "operacion", "estado"],
-  Clientes: ["email", "nombre", "celular", "creado", "clave_hash"],
+  Citas: ["id", "creada", "email", "nombre", "celular", "corte", "fecha", "hora", "barbero", "barbero_nombre", "precio", "total", "estado", "pago_id"],
+  Usuarios: ["email", "nombre", "celular", "creado", "clave_hash"],
+  Pagos: ["id", "creado", "cita_id", "email", "nombre", "celular", "monto", "metodo", "operacion", "comprobante", "estado"],
   Bloqueos: ["fecha", "hora", "barbero", "creado"],
   Codigos: ["email", "codigo_hash", "vence", "intentos"]
 };
@@ -43,9 +45,12 @@ function configurar() {
     hoja.getRange(1, 1, hoja.getMaxRows(), cols.length).setNumberFormat("@");
     hoja.setFrozenRows(1);
   });
-  var hoja1 = libro.getSheetByName("Hoja 1") || libro.getSheetByName("Sheet1");
-  if (hoja1 && hoja1.getLastRow() === 0 && libro.getSheets().length > 1) libro.deleteSheet(hoja1);
+  ["Hoja 1", "Hoja1", "Sheet1"].forEach(function (n) {
+    var h = libro.getSheetByName(n);
+    if (h && h.getLastRow() === 0 && libro.getSheets().length > 1) libro.deleteSheet(h);
+  });
   var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty("CARPETA")) p.setProperty("CARPETA", DriveApp.createFolder("Mikoala - comprobantes Yape").getId());
   if (!p.getProperty("SECRETO")) p.setProperty("SECRETO", Utilities.getUuid() + Utilities.getUuid());
   if (/^\d{6}$/.test(CLAVE_BARBERO)) p.setProperty("CLAVE_BARBERO", hash_(CLAVE_BARBERO, "barbero"));
   if (!p.getProperty("CLAVE_BARBERO")) throw new Error("Escribe la clave de barberos (6 números) en CLAVE_BARBERO, arriba, y vuelve a ejecutar configurar.");
@@ -114,7 +119,7 @@ var ACCIONES = {
     if (String(r.clave || "").length < 6) throw new Error("La contraseña debe tener al menos 6 caracteres.");
     var lock = bloquear_();
     try {
-      var hoja = hoja_("Clientes"), fila = buscarFila_(hoja, 0, email), clave = hash_(r.clave, email);
+      var hoja = hoja_("Usuarios"), fila = buscarFila_(hoja, 0, email), clave = hash_(r.clave, email);
       if (fila) {
         hoja.getRange(fila, 5).setValue(clave);
       } else {
@@ -133,35 +138,48 @@ var ACCIONES = {
     return sesion_(email);
   },
 
-  /** Separa una cita. El precio lo calcula el servidor. */
+  /** Separa una cita y registra el pago con su comprobante. El servidor elige el barbero libre y calcula el precio. */
   reservar: function (r) {
     var email = token_(r.token, "cliente"), c = cliente_(email);
     var corte = NEGOCIO.cortes[r.corte];
     if (!corte) throw new Error("Corte no válido.");
-    validarHorario_(r.fecha, Number(r.hora), r.barbero);
-    var metodo = r.metodo === "yape" ? "yape" : "local";
-    var operacion = String(r.operacion || "").replace(/\D/g, "");
-    if (metodo === "yape" && (operacion.length < 6 || operacion.length > 14)) throw new Error("Revisa el número de operación de Yape.");
+    var hora = Number(r.hora);
+    validarHorario_(r.fecha, hora);
+    var operacion = String(r.operacion || "").replace(/\D/g, "").slice(0, 14);
+    var foto = String(r.comprobante || "");
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(foto)) throw new Error("Adjunta la foto de tu Yape.");
+    if (foto.length > 4000000) throw new Error("La foto es muy pesada. Prueba con una captura de pantalla.");
     var lock = bloquear_();
+    var cita, pago;
     try {
-      if (slotOcupado_(r.fecha, Number(r.hora), r.barbero)) throw new Error("OCUPADO");
+      var barbero = elegirBarbero_(r.fecha, hora);
+      if (!barbero) throw new Error("OCUPADO");
       var total = Math.round(corte.precio * (1 - NEGOCIO.descuento) * 100) / 100;
-      var cita = {
-        id: "MK-" + Utilities.getUuid().slice(0, 4).toUpperCase(), creada: ahora_(), email: email, nombre: c.nombre, celular: c.celular,
-        corte: r.corte, fecha: r.fecha, hora: String(r.hora), barbero: r.barbero, precio: String(corte.precio), total: String(total),
-        metodo_pago: metodo, operacion: operacion, estado: metodo === "yape" ? "por-verificar" : "en-local"
-      };
+      var idCita = "MK-" + Utilities.getUuid().slice(0, 4).toUpperCase();
+      pago = { id: "PG-" + Utilities.getUuid().slice(0, 6).toUpperCase(), creado: ahora_(), cita_id: idCita, email: email, nombre: c.nombre,
+        celular: c.celular, monto: String(total), metodo: "yape", operacion: operacion, comprobante: "", estado: "por-verificar" };
+      cita = { id: idCita, creada: ahora_(), email: email, nombre: c.nombre, celular: c.celular, corte: r.corte, fecha: r.fecha, hora: String(hora),
+        barbero: barbero, barbero_nombre: NEGOCIO.barberos[barbero], precio: String(corte.precio), total: String(total), estado: "reservada", pago_id: pago.id };
       hoja_("Citas").appendRow(COLUMNAS.Citas.map(function (k) { return cita[k]; }));
+      hoja_("Pagos").appendRow(COLUMNAS.Pagos.map(function (k) { return pago[k]; }));
     } finally { lock.releaseLock(); }
-    avisarCita_(cita);
-    return publica_(cita);
+    // La foto se guarda después de soltar el candado para no hacer esperar a otros.
+    try {
+      var tipo = foto.slice(5, foto.indexOf(";")), datos = Utilities.base64Decode(foto.slice(foto.indexOf(",") + 1));
+      var archivo = carpeta_().createFile(Utilities.newBlob(datos, tipo, cita.id + " - " + c.nombre + ".jpg"));
+      pago.comprobante = archivo.getUrl();
+      var hp = hoja_("Pagos"), fila = buscarFila_(hp, 0, pago.id);
+      if (fila) hp.getRange(fila, COLUMNAS.Pagos.indexOf("comprobante") + 1).setValue(pago.comprobante);
+    } catch (e) { /* si Drive falla, la cita igual queda */ }
+    avisarCita_(cita, pago);
+    return publica_(cita, pago);
   },
 
   misCitas: function (r) {
     var email = token_(r.token, "cliente"), c = cliente_(email);
     return {
       usuario: { email: email, nombre: c.nombre, cel: c.celular },
-      citas: filas_("Citas").filter(function (x) { return x.email === email; }).map(publica_)
+      citas: conPagos_(filas_("Citas").filter(function (x) { return x.email === email; }))
     };
   },
 
@@ -194,7 +212,7 @@ var ACCIONES = {
     token_(r.token, "barbero");
     var hoy = hoy_(), hasta = sumarDias_(hoy, NEGOCIO.diasVisibles);
     return {
-      citas: filas_("Citas").filter(function (c) { return c.fecha >= hoy && c.fecha <= hasta; }).map(publica_),
+      citas: conPagos_(filas_("Citas").filter(function (c) { return c.fecha >= hoy && c.fecha <= hasta; })),
       bloqueos: filas_("Bloqueos").filter(function (b) { return b.fecha >= hoy && b.fecha <= hasta; })
         .map(function (b) { return { f: b.fecha, h: Number(b.hora), b: b.barbero }; })
     };
@@ -202,13 +220,28 @@ var ACCIONES = {
 
   marcar: function (r) {
     token_(r.token, "barbero");
-    var validos = ["por-verificar", "pagada", "en-local", "atendida", "no-vino", "cancelada"];
+    var validos = ["reservada", "atendida", "no-vino", "cancelada"];
     if (validos.indexOf(r.estado) < 0) throw new Error("Estado no válido.");
     var lock = bloquear_();
     try {
       var hoja = hoja_("Citas"), fila = buscarFila_(hoja, 0, String(r.id));
       if (!fila) throw new Error("No encontré esa cita.");
       hoja.getRange(fila, COLUMNAS.Citas.indexOf("estado") + 1).setValue(r.estado);
+    } finally { lock.releaseLock(); }
+    return { ok: true };
+  },
+
+  marcarPago: function (r) {
+    token_(r.token, "barbero");
+    if (["por-verificar", "verificado", "rechazado"].indexOf(r.estado) < 0) throw new Error("Estado no válido.");
+    var lock = bloquear_();
+    try {
+      var hc = hoja_("Citas"), fc = buscarFila_(hc, 0, String(r.id));
+      if (!fc) throw new Error("No encontré esa cita.");
+      var pagoId = String(hc.getRange(fc, COLUMNAS.Citas.indexOf("pago_id") + 1).getValues()[0][0]);
+      var hp = hoja_("Pagos"), fp = buscarFila_(hp, 0, pagoId);
+      if (!fp) throw new Error("No encontré el pago.");
+      hp.getRange(fp, COLUMNAS.Pagos.indexOf("estado") + 1).setValue(r.estado);
     } finally { lock.releaseLock(); }
     return { ok: true };
   },
@@ -221,7 +254,8 @@ var ACCIONES = {
       for (var i = datos.length - 1; i >= 1; i--) {
         if (texto_(datos[i][0], "fecha") === r.fecha && String(datos[i][1]) === hora && datos[i][2] === r.barbero) { hoja.deleteRow(i + 1); return { bloqueado: false }; }
       }
-      validarHorario_(r.fecha, Number(r.hora), r.barbero);
+      if (!NEGOCIO.barberos[r.barbero]) throw new Error("Barbero no válido.");
+      validarHorario_(r.fecha, Number(r.hora));
       hoja.appendRow([r.fecha, hora, r.barbero, ahora_()]);
       return { bloqueado: true };
     } finally { lock.releaseLock(); }
@@ -245,7 +279,7 @@ function buscarFila_(hoja, col, valor) {
   for (var i = 1; i < v.length; i++) if (String(v[i][0]) === valor) return i + 1;
   return 0;
 }
-function cliente_(email) { return filas_("Clientes").filter(function (c) { return c.email === email; })[0] || null; }
+function cliente_(email) { return filas_("Usuarios").filter(function (c) { return c.email === email; })[0] || null; }
 function email_(e) {
   e = String(e || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error("Revisa tu correo.");
@@ -283,8 +317,7 @@ function validarCodigo_(email, codigo) {
   if (String(v[1]) !== hash_(codigo, email)) { hoja.getRange(fila, 4).setValue(String(Number(v[3]) + 1)); throw new Error("Ese código no coincide."); }
   hoja.deleteRow(fila);
 }
-function validarHorario_(fecha, hora, barbero) {
-  if (!NEGOCIO.barberos[barbero]) throw new Error("Barbero no válido.");
+function validarHorario_(fecha, hora) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) throw new Error("Fecha no válida.");
   var p = fecha.split("-"), d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
   var h = NEGOCIO.horario[d.getDay()];
@@ -294,14 +327,32 @@ function validarHorario_(fecha, hora, barbero) {
   var horaActual = Number(Utilities.formatDate(new Date(), NEGOCIO.zona, "H"));
   if (fecha === hoy && hora <= horaActual) throw new Error("Esa hora ya pasó.");
 }
-function slotOcupado_(fecha, hora, barbero) {
-  var h = String(hora);
-  return filas_("Citas").some(function (c) { return c.estado !== "cancelada" && c.fecha === fecha && c.hora === h && c.barbero === barbero; }) ||
-    filas_("Bloqueos").some(function (b) { return b.fecha === fecha && b.hora === h && b.barbero === barbero; });
+/** Elige el barbero libre a esa hora que tenga menos citas ese día (así se reparte el trabajo). */
+function elegirBarbero_(fecha, hora) {
+  var h = String(hora), citas = filas_("Citas").filter(function (c) { return c.estado !== "cancelada" && c.fecha === fecha; });
+  var bloq = filas_("Bloqueos").filter(function (b) { return b.fecha === fecha && b.hora === h; });
+  var libres = Object.keys(NEGOCIO.barberos).filter(function (b) {
+    return !citas.some(function (c) { return c.hora === h && c.barbero === b; }) && !bloq.some(function (x) { return x.barbero === b; });
+  });
+  if (!libres.length) return null;
+  var carga = function (b) { return citas.filter(function (c) { return c.barbero === b; }).length; };
+  var menor = Math.min.apply(null, libres.map(carga));
+  var empatados = libres.filter(function (b) { return carga(b) === menor; });
+  return empatados[Math.floor(Math.random() * empatados.length)];
 }
-function publica_(c) {
+function carpeta_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty("CARPETA");
+  try { if (id) return DriveApp.getFolderById(id); } catch (e) { }
+  var f = DriveApp.createFolder("Mikoala - comprobantes Yape"); p.setProperty("CARPETA", f.getId()); return f;
+}
+function conPagos_(citas) {
+  var pagos = {}; filas_("Pagos").forEach(function (p) { pagos[p.id] = p; });
+  return citas.map(function (c) { return publica_(c, pagos[c.pago_id]); });
+}
+function publica_(c, p) {
   return { id: c.id, email: c.email, nombre: c.nombre, cel: c.celular, corte: c.corte, fecha: c.fecha, hora: Number(c.hora), barbero: c.barbero,
-    precio: Number(c.precio), total: Number(c.total), pago: c.metodo_pago === "yape" ? "Yape op. " + c.operacion : "Paga en el local", estado: c.estado, creada: c.creada };
+    precio: Number(c.precio), total: Number(c.total), estado: c.estado, creada: c.creada,
+    pago: p ? "Yape" + (p.operacion ? " op. " + p.operacion : "") : "Yape", pagoEstado: p ? p.estado : "por-verificar", comprobante: p ? p.comprobante : "" };
 }
 function bloquear_() { var l = LockService.getScriptLock(); l.waitLock(20000); return l; }
 function hoy_() { return Utilities.formatDate(new Date(), NEGOCIO.zona, "yyyy-MM-dd"); }
@@ -310,14 +361,16 @@ function sumarDias_(f, n) {
   var p = f.split("-"), d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n));
   return Utilities.formatDate(d, "UTC", "yyyy-MM-dd");
 }
-function avisarCita_(c) {
+function avisarCita_(c, p) {
   try {
     var corte = NEGOCIO.cortes[c.corte].nombre, barbero = NEGOCIO.barberos[c.barbero];
-    var pago = c.metodo_pago === "yape" ? "Yape, operación " + c.operacion + " (por verificar)" : "Paga en el local";
+    var pago = "Yape" + (p.operacion ? ", operación " + p.operacion : "") + " (por verificar)" +
+      (p.comprobante ? ' · <a href="' + p.comprobante + '">ver comprobante</a>' : "");
     var cuerpo = "<p><b>" + c.id + "</b> · " + corte + " · " + c.fecha + " a las " + c.hora + ":00 con " + barbero + "</p>" +
       "<p>Total: S/ " + Number(c.total).toFixed(2) + " · " + pago + "</p>";
     MailApp.sendEmail({ to: c.email, name: NEGOCIO.nombre, subject: "Tu cita en Mikoala: " + c.fecha + " " + c.hora + ":00",
-      htmlBody: "<p>¡Hola " + c.nombre + "! Tu cita quedó separada.</p>" + cuerpo + "<p>Mercado Santa Rosa, Tacna · WhatsApp +51 964 335 238</p>" });
+      htmlBody: "<p>¡Hola " + c.nombre + "! Tu cita quedó reservada.</p><p><b>" + c.id + "</b> · " + corte + " · " + c.fecha + " a las " + c.hora +
+        ":00 con " + barbero + "</p><p>Total: S/ " + Number(c.total).toFixed(2) + " (Yape)</p><p>Mercado Santa Rosa, Tacna · WhatsApp +51 964 335 238</p>" });
     var dueno = Session.getEffectiveUser().getEmail();
     if (dueno) MailApp.sendEmail({ to: dueno, name: "Reservas Mikoala", subject: "Nueva cita: " + c.nombre + " · " + c.fecha + " " + c.hora + ":00",
       htmlBody: cuerpo + "<p>Cliente: " + c.nombre + " · " + c.email + " · " + c.celular + "</p>" });
