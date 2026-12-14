@@ -9,7 +9,7 @@ export interface Horario { abre: number; cierra: number }
 export const CONFIG = {
   // Dirección de la base de datos en Google Sheets (la URL de la "Aplicación web" de Apps Script, termina en /exec).
   // Si está vacía, la app funciona en modo de prueba y guarda todo solo en el teléfono.
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbzkqYnMigDqYpscLypnRs4ItLoeGJ29K8ztOZ7nxjMfRZ236MXlkXcH9cXcPWjFZOKZsg/exec",
 
   whatsapp: "51964335238",
   // A dónde yapean los clientes.
