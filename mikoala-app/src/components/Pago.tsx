@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { CONFIG } from "../config";
+import { cancelarCita, cerrarSesion, refrescar, reservarCita } from "../lib/backend";
 import {
-  aviso, barberoDe, cambiar, conDcto, corteDe, descargarIcs, esPasado, estadoSlot, fechaLarga, getDB, horaTxt,
-  linkWhatsApp, luhn, pad, soles, useDB, type Cita,
+  aviso, barberoDe, conDcto, corteDe, descargarIcs, ETIQUETA_ESTADO, esPasado, fechaLarga, horaTxt,
+  linkWhatsApp, pad, REMOTO, soles, useDB, type Cita,
 } from "../lib/datos";
 import { Campo, soloDigitos } from "./Campo";
 import type { Seleccion } from "./Reserva";
@@ -10,44 +12,30 @@ const IconoTarjeta = () => (
   <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><rect x="1" y="3.5" width="18" height="2.5" fill="currentColor" /></svg>
 );
 
-/** Pago con Yape (código de aprobación) o tarjeta de débito. Simulado en la versión de prueba. */
+/** Pago con Yape (al número de la barbería, con número de operación) o en el local. */
 export function Pago({ sel, onPagado, onOcupado }: { sel: Seleccion; onPagado: (id: string) => void; onOcupado: () => void }) {
-  const db = useDB();
-  const u = db.usuarios[db.sesion!];
   const c = corteDe(sel.corte!), total = conDcto(c.precio);
-  const [metodo, setMetodo] = useState<"yape" | "tarjeta">("yape");
+  const [metodo, setMetodo] = useState<"yape" | "local">("yape");
   const [err, setErr] = useState("");
   const [procesando, setProcesando] = useState(false);
-  const [f, setF] = useState({ cel: u?.cel || "", codigo: "", num: "", vence: "", cvv: "", nom: (u?.nombre || "").toUpperCase() });
-  const set = (k: keyof typeof f, v: string) => { setErr(""); setF({ ...f, [k]: v }); };
+  const [operacion, setOperacion] = useState("");
+  const numeroYape = CONFIG.yape.numero.replace(/\D/g, "");
 
-  const pagar = (e: FormEvent) => {
+  const confirmar = async (e: FormEvent) => {
     e.preventDefault();
-    let detalle: string;
-    if (metodo === "yape") {
-      if (!/^9\d{8}$/.test(f.cel)) return setErr("El celular debe tener 9 números y empezar con 9.");
-      if (!/^\d{6}$/.test(f.codigo)) return setErr("El código de aprobación tiene 6 números.");
-      detalle = `Yape ···${f.cel.slice(-3)}`;
-    } else {
-      const num = f.num.replace(/\D/g, "");
-      if (num.length < 15 || !luhn(num)) return setErr("Revisa el número de la tarjeta.");
-      const m = f.vence.match(/^(\d{2})\/(\d{2})$/);
-      if (!m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1], 1) <= new Date()) return setErr("Revisa la fecha de vencimiento.");
-      if (!/^\d{3,4}$/.test(f.cvv)) return setErr("Revisa el CVV.");
-      detalle = `Tarjeta ···${num.slice(-4)}`; // solo se guardan los 4 últimos números
-    }
-    setProcesando(true);
-    window.setTimeout(() => {
-      const d = getDB();
-      if (estadoSlot(d, sel.fecha, sel.hora!, sel.barbero!) !== "libre") { onOcupado(); return; }
-      const cita: Cita = {
-        id: "MK-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
-        email: u.email, nombre: u.nombre, cel: u.cel, corte: c.id, fecha: sel.fecha, hora: sel.hora!, barbero: sel.barbero!,
-        precio: c.precio, total, pago: detalle, estado: "pagada", creada: new Date().toISOString(),
-      };
-      cambiar((x) => { x.citas.push(cita); });
+    if (metodo === "yape" && (operacion.length < 6 || operacion.length > 14)) return setErr("Escribe el número de operación que te muestra Yape (de 6 a 14 números).");
+    setProcesando(true); setErr("");
+    try {
+      const cita = await reservarCita({ corte: c.id, fecha: sel.fecha, hora: sel.hora!, barbero: sel.barbero!, metodo, operacion });
       onPagado(cita.id);
-    }, 1300);
+    } catch (e) {
+      const m = (e as Error).message;
+      if (m === "OCUPADO") return onOcupado();
+      setErr(m); setProcesando(false);
+    }
+  };
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(numeroYape); aviso("Número copiado"); } catch { aviso(CONFIG.yape.numero); }
   };
 
   return (
@@ -59,36 +47,32 @@ export function Pago({ sel, onPagado, onOcupado }: { sel: Seleccion; onPagado: (
       </div>
       <div className="tabs" role="tablist">
         <button type="button" role="tab" className="tab" aria-selected={metodo === "yape"} onClick={() => { setErr(""); setMetodo("yape"); }}><span className="yape-dot" />Yape</button>
-        <button type="button" role="tab" className="tab" aria-selected={metodo === "tarjeta"} onClick={() => { setErr(""); setMetodo("tarjeta"); }}><IconoTarjeta />Tarjeta de débito</button>
+        <button type="button" role="tab" className="tab" aria-selected={metodo === "local"} onClick={() => { setErr(""); setMetodo("local"); }}><IconoTarjeta />Pagar en el local</button>
       </div>
-      {metodo === "yape" ? (
-        <form onSubmit={pagar} noValidate>
-          <ol className="pasos-yape">
-            <li>Abre tu app <b>Yape</b>.</li>
-            <li>En el menú toca <b>Código de aprobación</b>.</li>
-            <li>Escribe aquí tu celular y ese código de 6 números.</li>
-          </ol>
-          <Campo etiqueta="Celular registrado en Yape" type="tel" inputMode="numeric" autoComplete="tel-national" value={f.cel} onChange={(e) => set("cel", soloDigitos(e.target.value, 9))} />
-          <Campo etiqueta="Código de aprobación" className="codigo-input" inputMode="numeric" autoComplete="off" maxLength={6} value={f.codigo} onChange={(e) => set("codigo", soloDigitos(e.target.value, 6))} />
-          <p className="error">{err}</p>
-          <div className="demo-caja"><b>Versión de prueba:</b> no se cobra nada. Escribe cualquier código de 6 números.</div>
-          <button className="btn-oro ancho" disabled={procesando}>{procesando ? "Procesando…" : `Pagar ${soles(total)} con Yape`}</button>
-        </form>
-      ) : (
-        <form onSubmit={pagar} noValidate>
-          <div className="demo-caja"><b>Versión de prueba:</b> no escribas una tarjeta real. Usa la de prueba <b>4111 1111 1111 1111</b>, cualquier fecha futura y CVV 123.</div>
-          <Campo etiqueta="Número de tarjeta" inputMode="numeric" autoComplete="off" placeholder="0000 0000 0000 0000"
-            value={f.num} onChange={(e) => set("num", soloDigitos(e.target.value, 16).replace(/(\d{4})(?=\d)/g, "$1 "))} />
-          <div className="dos">
-            <Campo etiqueta="Vence (MM/AA)" inputMode="numeric" autoComplete="off" placeholder="MM/AA" value={f.vence}
-              onChange={(e) => { const v = soloDigitos(e.target.value, 4); set("vence", v.length > 2 ? v.slice(0, 2) + "/" + v.slice(2) : v); }} />
-            <Campo etiqueta="CVV" inputMode="numeric" autoComplete="off" placeholder="123" value={f.cvv} onChange={(e) => set("cvv", soloDigitos(e.target.value, 4))} />
+      <form onSubmit={confirmar} noValidate>
+        {metodo === "yape" ? (<>
+          <div className="yape-caja">
+            <span>Yapea <b>{soles(total)}</b> a</span>
+            <b className="yape-num">{CONFIG.yape.numero}</b>
+            <span>{CONFIG.yape.titular}</span>
+            <button type="button" className="mini" onClick={copiar}>Copiar número</button>
           </div>
-          <Campo etiqueta="Nombre en la tarjeta" autoComplete="off" autoCapitalize="characters" value={f.nom} onChange={(e) => set("nom", e.target.value)} />
-          <p className="error">{err}</p>
-          <button className="btn-oro ancho" disabled={procesando}>{procesando ? "Procesando…" : `Pagar ${soles(total)}`}</button>
-        </form>
-      )}
+          <ol className="pasos-yape">
+            <li>Abre <b>Yape</b> y yapea el monto exacto a ese número.</li>
+            <li>En la constancia busca el <b>Nro. de operación</b>.</li>
+            <li>Escríbelo aquí. Tu barbero lo verifica.</li>
+          </ol>
+          <Campo etiqueta="Número de operación de Yape" inputMode="numeric" autoComplete="off" maxLength={14}
+            value={operacion} invalido={!!err} onChange={(e) => { setErr(""); setOperacion(soloDigitos(e.target.value, 14)); }} />
+        </>) : (
+          <p className="nota-local">Separas tu cita ahora y pagas <b>{soles(total)}</b> al llegar, con efectivo, Yape o tarjeta de débito. Mantienes el 10% de descuento.</p>
+        )}
+        <p className="error" role="alert">{err}</p>
+        {!REMOTO && <div className="demo-caja"><b>Modo de prueba:</b> la cita se guarda solo en este teléfono.</div>}
+        <button className="btn-oro ancho" disabled={procesando}>
+          {procesando ? "Separando tu cita…" : metodo === "yape" ? "Ya yapeé, separar mi cita" : "Separar mi cita"}
+        </button>
+      </form>
     </>
   );
 }
@@ -101,7 +85,8 @@ export function Exito({ id, onCerrar }: { id: string; onCerrar: () => void }) {
       <div className="exito">
         <div className="check" aria-hidden="true">✓</div>
         <p>Te esperamos el <b>{fechaLarga(cita.fecha)}</b> a las <b>{horaTxt(cita.hora)}</b> con <b>{b.nombre}</b>.</p>
-        <p>{c.nombre} · pagaste <b>{soles(cita.total)}</b> ({cita.pago})</p>
+        <p>{c.nombre} · <b>{soles(cita.total)}</b> · {ETIQUETA_ESTADO[cita.estado]}</p>
+        {cita.estado === "por-verificar" && <p className="hint">Tu barbero revisará tu Yape. Te enviamos el resumen a tu correo.</p>}
         <p>Código de tu cita<br /><span className="codigo">{cita.id}</span></p>
       </div>
       <div className="pila">
@@ -116,13 +101,16 @@ export function Exito({ id, onCerrar }: { id: string; onCerrar: () => void }) {
 export function MisCitas({ onCerrar }: { onCerrar: () => void }) {
   const db = useDB();
   const [seguro, setSeguro] = useState<string | null>(null);
-  const mias = db.citas.filter((c) => c.email === db.sesion && c.estado !== "cancelada")
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { refrescar(); }, []);
+  const mias = db.citas.filter((c) => c.email && c.email === db.sesion && c.estado !== "cancelada")
     .sort((a, b) => (a.fecha + pad(a.hora)).localeCompare(b.fecha + pad(b.hora)));
-  const cancelar = (cita: Cita) => {
+  const cancelar = async (cita: Cita) => {
     if (seguro !== cita.id) return setSeguro(cita.id);
-    cambiar((d) => { d.citas.find((x) => x.id === cita.id)!.estado = "cancelada"; });
-    aviso("Cita cancelada");
-    window.open(linkWhatsApp(cita, true), "_blank", "noopener");
+    setOcupado(true);
+    try { await cancelarCita(cita.id); aviso("Cita cancelada"); window.open(linkWhatsApp(cita, true), "_blank", "noopener"); }
+    catch (e) { aviso((e as Error).message); }
+    finally { setOcupado(false); setSeguro(null); }
   };
   return (
     <>
@@ -133,10 +121,10 @@ export function MisCitas({ onCerrar }: { onCerrar: () => void }) {
           <div key={cita.id} className={`cita${viejo ? " pasada" : ""}`}>
             <h4>{corteDe(cita.corte).nombre} · {horaTxt(cita.hora)}</h4>
             <p>{fechaLarga(cita.fecha)} · {barberoDe(cita.barbero).nombre}</p>
-            <p>Código {cita.id} · {soles(cita.total)} ({cita.pago})</p>
+            <p>Código {cita.id} · {soles(cita.total)} · {ETIQUETA_ESTADO[cita.estado]}</p>
             {!viejo && <div className="acciones">
               <button type="button" className="btn-texto" onClick={() => descargarIcs(cita)}>Agregar al calendario</button>
-              <button type="button" className="btn-texto" onClick={() => cancelar(cita)}>{seguro === cita.id ? "¿Seguro? Toca otra vez" : "Cancelar cita"}</button>
+              <button type="button" className="btn-texto" disabled={ocupado} onClick={() => cancelar(cita)}>{seguro === cita.id ? "¿Seguro? Toca otra vez" : "Cancelar cita"}</button>
             </div>}
           </div>
         );
@@ -156,7 +144,7 @@ export function Cuenta({ onCerrar }: { onCerrar: () => void }) {
       <div className="fila"><span>Celular</span><span>{u.cel}</span></div>
       <div className="pila" style={{ marginTop: 16 }}>
         <button type="button" className="btn-linea" onClick={onCerrar}>Cerrar</button>
-        <button type="button" className="btn-texto" onClick={() => { cambiar((d) => { d.sesion = null; }); onCerrar(); aviso("Cerraste sesión"); }}>Cerrar sesión</button>
+        <button type="button" className="btn-texto" onClick={() => { cerrarSesion(); onCerrar(); aviso("Cerraste sesión"); }}>Cerrar sesión</button>
       </div>
     </>
   );

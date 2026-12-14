@@ -14,9 +14,9 @@
   --tuya: #8b6cd6;
   --error: #e0705a;
   --radio: 14px;
-  --serif: "Playfair Display", Georgia, serif;
+  --serif: "Anton", "Oswald", Impact, sans-serif;
   --cond: "Oswald", "Arial Narrow", sans-serif;
-  --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
 
@@ -25,8 +25,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--texto);
   background:
     radial-gradient(60rem 30rem at 50% -8rem, rgba(120, 70, 200, .30), transparent 70%),
@@ -51,7 +51,7 @@ a { color: var(--oro-claro); }
 .top-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--crema); }
 .brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-.brand b { display: block; font-family: var(--serif); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 17px; line-height: 1; }
+.brand b { display: block; font-family: var(--serif); font-weight: 400; letter-spacing: .06em; text-transform: uppercase; font-size: 17px; line-height: 1; }
 .brand small { font-family: var(--cond); color: var(--oro); letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
 .top-actions { display: flex; align-items: center; gap: 4px; }
 .link-btn { background: none; border: 0; color: var(--texto); padding: 10px 10px; font-weight: 600; font-size: 15px; }
@@ -67,7 +67,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-a
 .hero { position: relative; text-align: center; padding: 34px 0 8px; }
 .hero-logo-wrap { position: relative; width: 210px; margin: 0 auto -18px; }
 .hero-logo { width: 100%; height: auto; display: block; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 71%); mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 71%); }
-.hero h1 { font-family: var(--serif); font-weight: 800; color: var(--crema); font-size: clamp(30px, 8vw, 42px); margin: 6px 0 6px; letter-spacing: .01em; }
+.hero h1 { font-family: var(--serif); font-weight: 400; text-transform: uppercase; color: var(--crema); font-size: clamp(30px, 8vw, 42px); margin: 6px 0 6px; letter-spacing: .01em; }
 .hero-sub { color: var(--suave); margin: 0 auto 14px; max-width: 30em; }
 .promo {
   display: inline-block; margin: 0; padding: 8px 16px;
@@ -216,7 +216,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-a
   .hoja { margin: auto 0 0; width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
 }
 .hoja-cab { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px 20px; position: sticky; top: 0; background: var(--fondo-2); z-index: 1; }
-.hoja-cab h3 { margin: 0; font-family: var(--serif); font-size: 22px; color: var(--crema); }
+.hoja-cab h3 { margin: 0; font-family: var(--serif); font-weight: 400; letter-spacing: .02em; font-size: 24px; color: var(--crema); }
 .cerrar { background: none; border: 0; font-size: 30px; line-height: 1; color: var(--suave); width: 44px; height: 44px; }
 .hoja-cuerpo { padding: 6px 20px 22px; }
 .hoja-cuerpo p { margin: 0 0 12px; }
@@ -307,7 +307,7 @@ label.campo span { display: block; margin-bottom: 5px; }
   animation: gorro 2.6s ease-in-out infinite alternate; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
 }
 @keyframes gorro { from { transform: rotate(-12deg); } to { transform: rotate(-4deg); } }
-.felices { font-family: var(--serif); font-style: italic; color: var(--oro-claro); margin: 14px 0 0; font-size: 17px; }
+.felices { font-family: var(--sans); font-weight: 600; color: var(--oro-claro); margin: 14px 0 0; font-size: 17px; }
 @media (max-width: 420px) { .colgante:nth-child(2), .colgante:nth-child(4) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .colgante, .gorro, .foco { animation: none !important; } }
 
@@ -319,7 +319,7 @@ label.campo span { display: block; margin-bottom: 5px; }
 .panel { padding-top: 18px; }
 .panel-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel-eyebrow { margin: 0; font-family: var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--oro); font-size: 13px; }
-.panel h1 { margin: 0; font-family: var(--serif); color: var(--crema); font-size: 34px; }
+.panel h1 { margin: 0; font-family: var(--serif); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; color: var(--crema); font-size: 34px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
 .chip { flex: none; border: 1px solid var(--linea); background: var(--tarjeta); border-radius: 999px; padding: 9px 16px; min-height: 42px; font-weight: 600; }
 .chip[aria-checked="true"] { background: var(--oro); color: #1f1606; border-color: var(--oro-claro); }
@@ -353,3 +353,14 @@ label.campo span { display: block; margin-bottom: 5px; }
 .item-bloq { border-style: dashed; }
 .item-demo { opacity: .6; }
 .panel .demo-nota { text-align: center; color: var(--suave); }
+
+/* ---------- Pago Yape / local ---------- */
+.yape-caja {
+  display: grid; justify-items: center; gap: 2px; text-align: center; margin-bottom: 14px;
+  padding: 14px; border-radius: 14px; background: linear-gradient(160deg, #5b1a6b, #3c1150); border: 1px solid #7d3a91; color: #f6e9ff;
+}
+.yape-num { font-family: var(--cond); font-size: 30px; letter-spacing: .06em; font-weight: 500; color: #fff; }
+.yape-caja .mini { margin-top: 6px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); color: #fff; }
+.nota-local { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 14px; }
+.grilla-wrap.cargando { opacity: .45; pointer-events: none; }
+.mini:disabled, .btn-texto:disabled { opacity: .5; cursor: progress; }

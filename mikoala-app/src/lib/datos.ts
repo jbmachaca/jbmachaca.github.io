@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 import { CONFIG } from "../config";
 
 /* ---------- Tipos ---------- */
-export type EstadoCita = "pagada" | "cancelada" | "atendida" | "no-vino";
+export type EstadoCita = "por-verificar" | "pagada" | "en-local" | "cancelada" | "atendida" | "no-vino";
+export const REMOTO = !!CONFIG.apiUrl;
 export interface Cita {
   id: string; email: string; nombre: string; cel: string;
   corte: string; fecha: string; hora: number; barbero: string;
@@ -15,26 +16,43 @@ export interface DB {
   citas: Cita[];
   bloqueos: string[]; // "fecha|hora|barbero" que el barbero cerró
   sinAdornos?: boolean;
+  token?: string; // sesión con Google Sheets
+  cargando?: boolean;
+  sinConexion?: boolean;
 }
 
 /* ---------- Guardado local (versión de prueba) ---------- */
 const CLAVE = "mikoala_v1";
+const CLAVE_REMOTA = "mikoala_sheets_v1";
 function leer(): DB {
   const base: DB = { usuarios: {}, sesion: null, citas: [], bloqueos: [] };
-  try { return { ...base, ...JSON.parse(localStorage.getItem(CLAVE) || "{}") }; } catch { return base; }
+  try {
+    if (REMOTO) {
+      // Con Google Sheets solo se guarda en el teléfono la sesión y la preferencia de adornos.
+      const g = JSON.parse(localStorage.getItem(CLAVE_REMOTA) || "{}");
+      return { ...base, ...g, citas: [], bloqueos: [], cargando: true };
+    }
+    return { ...base, ...JSON.parse(localStorage.getItem(CLAVE) || "{}") };
+  } catch { return base; }
+}
+function persistir() {
+  if (REMOTO) {
+    const { sesion, token, usuarios, sinAdornos } = db;
+    localStorage.setItem(CLAVE_REMOTA, JSON.stringify({ sesion, token, sinAdornos, usuarios: sesion && usuarios[sesion] ? { [sesion]: usuarios[sesion] } : {} }));
+  } else localStorage.setItem(CLAVE, JSON.stringify(db));
 }
 let db = leer();
 const oyentes = new Set<() => void>();
 export function cambiar(fn: (d: DB) => DB | void) {
   const copia: DB = structuredClone(db);
   db = fn(copia) || copia;
-  localStorage.setItem(CLAVE, JSON.stringify(db));
+  persistir();
   oyentes.forEach((o) => o());
 }
 const suscribir = (o: () => void) => { oyentes.add(o); return () => oyentes.delete(o); };
 export const useDB = () => useSyncExternalStore(suscribir, () => db);
 export const getDB = () => db;
-window.addEventListener("storage", (e) => { if (e.key === CLAVE) { db = leer(); oyentes.forEach((o) => o()); } });
+window.addEventListener("storage", (e) => { if (e.key === CLAVE && !REMOTO) { db = leer(); oyentes.forEach((o) => o()); } });
 
 /* ---------- Reloj: refresca cada minuto para bloquear horas pasadas ---------- */
 let ahora = Date.now();
@@ -76,7 +94,7 @@ export function horasDe(fecha: string): number[] {
 
 /* ---------- Disponibilidad ---------- */
 export function ocupadoDemo(fecha: string, hora: number, barbero: string) {
-  if (!CONFIG.ocupacionDemo) return false;
+  if (REMOTO || !CONFIG.ocupacionDemo) return false;
   let x = 2166136261;
   for (const ch of `${fecha}|${hora}|${barbero}`) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); }
   return ((x >>> 0) % 1000) / 1000 < CONFIG.ocupacionDemo;
@@ -109,11 +127,16 @@ export function luhn(num: string) {
   for (let i = num.length - 1; i >= 0; i--) { let d = +num[i]; if (dbl) { d *= 2; if (d > 9) d -= 9; } s += d; dbl = !dbl; }
   return s % 10 === 0;
 }
+export const ETIQUETA_ESTADO: Record<EstadoCita, string> = {
+  "por-verificar": "Yape por verificar", pagada: "Pagada", "en-local": "Paga en el local",
+  atendida: "Atendida", "no-vino": "No vino", cancelada: "Cancelada",
+};
+
 export function linkWhatsApp(cita: Cita, cancelar = false, numero = CONFIG.whatsapp) {
   const c = corteDe(cita.corte), b = barberoDe(cita.barbero);
   const txt = cancelar
     ? `Hola Mikoala, soy ${cita.nombre}. Cancelo mi cita ${cita.id} del ${fechaLarga(cita.fecha)} a las ${horaTxt(cita.hora)} con ${b.nombre}.`
-    : `Hola Mikoala, soy ${cita.nombre}. Separé una cita desde la app:\n• Código: ${cita.id}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Pagado: ${soles(cita.total)} (${cita.pago})`;
+    : `Hola Mikoala, soy ${cita.nombre}. Separé una cita desde la app:\n• Código: ${cita.id}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Total: ${soles(cita.total)} (${cita.pago})`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(txt)}`;
 }
 export function descargarIcs(cita: Cita) {
