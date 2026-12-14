@@ -11,7 +11,7 @@ import { aviso, cambiar, getDB, libresDe, listaDias, REMOTO, useDB } from "./lib
 
 type Ventana =
   | { tipo: "ingreso"; luego: "pago" | "citas" | null }
-  | { tipo: "pago" } | { tipo: "exito"; id: string; foto: File | null } | { tipo: "citas" } | { tipo: "cuenta" } | { tipo: "barbero" };
+  | { tipo: "pago" } | { tipo: "exito"; id: string } | { tipo: "citas" } | { tipo: "cuenta" } | { tipo: "barbero" };
 
 const LOGO = `${import.meta.env.BASE_URL}img/logo.webp`;
 
@@ -47,9 +47,9 @@ export function App() {
       <Hoja titulo={titulo} onCerrar={cerrar}>
         {ventana.tipo === "ingreso" && <Ingreso setTitulo={setTituloIngreso} onListo={() => setVentana(ventana.luego ? { tipo: ventana.luego } : null)} />}
         {ventana.tipo === "pago" && usuario && <Pago sel={sel}
-          onPagado={(id, foto) => { setSel({ ...sel, hora: null }); setVentana({ tipo: "exito", id, foto }); }}
-          onOcupado={() => { setSel({ ...sel, hora: null }); cerrar(); aviso("Esa hora se acaba de llenar. Elige otra, por favor. Tu Yape sigue siendo válido."); }} />}
-        {ventana.tipo === "exito" && <Exito id={ventana.id} foto={ventana.foto} onCerrar={cerrar} />}
+          onPagado={(id) => { setSel({ ...sel, hora: null }); setVentana({ tipo: "exito", id }); }}
+          onOcupado={() => { setSel({ ...sel, hora: null }); cerrar(); aviso("Esa hora se acaba de llenar. Elige otra, por favor."); }} />}
+        {ventana.tipo === "exito" && <Exito id={ventana.id} onCerrar={cerrar} />}
         {ventana.tipo === "citas" && <MisCitas onCerrar={cerrar} />}
         {ventana.tipo === "cuenta" && <Cuenta onCerrar={cerrar} />}
         {ventana.tipo === "barbero" && <IngresoBarbero onListo={() => { setModoBarbero(true); cerrar(); scrollTo(0, 0); }} />}

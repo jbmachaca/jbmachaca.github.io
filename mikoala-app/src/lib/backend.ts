@@ -124,14 +124,28 @@ export function cerrarSesion() {
 }
 
 /* ---------- Citas ---------- */
-export interface NuevaCita { corte: string; fecha: string; hora: number; operacion: string; comprobante: string }
+export interface NuevaCita { corte: string; fecha: string; hora: number }
+
+/** Imagen chiquita de reemplazo, solo para versiones antiguas del programa de la hoja que exigían foto. */
+function imagenAviso() {
+  const cv = document.createElement("canvas"); cv.width = 480; cv.height = 120;
+  const x = cv.getContext("2d")!;
+  x.fillStyle = "#3c1150"; x.fillRect(0, 0, 480, 120); x.fillStyle = "#fff"; x.font = "20px sans-serif";
+  x.fillText("La captura del Yape se envió por WhatsApp", 24, 66);
+  return cv.toDataURL("image/jpeg", 0.7);
+}
 
 /** Reserva la cita con el barbero libre que toque. Lanza Error("OCUPADO") si ya no queda ninguno. */
 export async function reservarCita(n: NuevaCita): Promise<Cita> {
   const d0 = getDB();
   if (REMOTO) {
     try {
-      const cita = await llamar<Cita>("reservar", { token: d0.token, ...n });
+      let cita: Cita;
+      try { cita = await llamar<Cita>("reservar", { token: d0.token, ...n }); }
+      catch (e) {
+        if (!/foto de tu Yape/.test((e as Error).message)) throw e;
+        cita = await llamar<Cita>("reservar", { token: d0.token, ...n, comprobante: imagenAviso() });
+      }
       cambiar((d) => { d.citas = [cita, ...d.citas.filter((c) => !(c.fecha === cita.fecha && c.hora === cita.hora && c.barbero === cita.barbero))]; });
       refrescar();
       return cita;
@@ -148,7 +162,7 @@ export async function reservarCita(n: NuevaCita): Promise<Cita> {
   const cita: Cita = {
     id: "MK-" + Math.random().toString(36).slice(2, 6).toUpperCase(), email: u.email, nombre: u.nombre, cel: u.cel,
     corte: c.id, fecha: n.fecha, hora: n.hora, barbero, precio: c.precio, total: conDcto(c.precio),
-    pago: n.operacion ? `Yape op. ${n.operacion}` : "Yape", estado: "reservada", pagoEstado: "por-verificar",
+    pago: "Yape", estado: "reservada", pagoEstado: "por-verificar",
     creada: new Date().toISOString(),
   };
   cambiar((d) => { d.citas.push(cita); });

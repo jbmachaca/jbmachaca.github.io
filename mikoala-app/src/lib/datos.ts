@@ -156,7 +156,7 @@ export function elegirBarbero(d: DB, fecha: string, hora: number): string | null
 
 export function textoCita(cita: Cita) {
   const c = corteDe(cita.corte), b = barberoDe(cita.barbero);
-  return `Hola Mikoala, soy ${cita.nombre}. Reservé desde la app y envío mi comprobante de Yape:\n• Código: ${cita.id}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Yapeé: ${soles(cita.total)}${cita.pago.includes("op.") ? ` (${cita.pago})` : ""}${cita.comprobante ? `\n• Comprobante: ${cita.comprobante}` : ""}`;
+  return `Hola, acabo de reservar una cita, te adjunto la captura de mi Yape.\n\n• Código: ${cita.id}\n• Nombre: ${cita.nombre}\n• Corte: ${c.nombre}\n• Día: ${fechaLarga(cita.fecha)}\n• Hora: ${horaTxt(cita.hora)}\n• Barbero: ${b.nombre}\n• Monto yapeado: ${soles(cita.total)}`;
 }
 export function linkWhatsApp(cita: Cita, cancelar = false, numero = CONFIG.whatsapp) {
   const b = barberoDe(cita.barbero);

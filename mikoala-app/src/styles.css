@@ -303,10 +303,10 @@ label.campo span { display: block; margin-bottom: 5px; }
 .colgante svg { margin-top: -1px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45)); }
 @keyframes mecer { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 .gorro {
-  position: absolute; width: 33%; left: 34%; top: 15%; transform-origin: 30% 85%;
-  animation: gorro 2.6s ease-in-out infinite alternate; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
+  position: absolute; width: 42%; left: 31%; top: 13.5%; transform-origin: 25% 80%; overflow: visible;
+  animation: gorro 2.8s ease-in-out infinite alternate; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .45));
 }
-@keyframes gorro { from { transform: rotate(-12deg); } to { transform: rotate(-4deg); } }
+@keyframes gorro { from { transform: rotate(-9deg); } to { transform: rotate(-3deg); } }
 .felices { font-family: var(--sans); font-weight: 600; color: var(--oro-claro); margin: 14px 0 0; font-size: 17px; }
 @media (max-width: 420px) { .colgante:nth-child(2), .colgante:nth-child(4) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .colgante, .gorro, .foco { animation: none !important; } }
@@ -397,3 +397,4 @@ label.campo span { display: block; margin-bottom: 5px; }
 .subir img { max-height: 180px; max-width: 100%; border-radius: 8px; }
 .subir.listo { border-style: solid; }
 .centro { text-align: center; }
+.btn-wa { display: inline-flex !important; align-items: center; justify-content: center; gap: 10px; }
