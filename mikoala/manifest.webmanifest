@@ -1,14 +1,19 @@
 {
+  "id": "./",
   "name": "Mikoala Barber Shop · Reservas",
   "short_name": "Mikoala",
+  "description": "Reserva tu corte en Mikoala Barber Shop con 10% de descuento.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#120f1c",
-  "theme_color": "#120f1c",
+  "orientation": "portrait",
+  "background_color": "#130c1f",
+  "theme_color": "#130c1f",
   "lang": "es",
+  "categories": ["lifestyle", "business"],
   "icons": [
-    { "src": "img/icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

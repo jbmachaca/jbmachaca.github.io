@@ -4,6 +4,7 @@ import { IngresoBarbero, PanelBarbero } from "./components/Barbero";
 import { barberoActivo, salirBarbero } from "./lib/backend";
 import { Hoja } from "./components/Hoja";
 import { Ingreso } from "./components/Ingreso";
+import { Instalar } from "./components/Instalar";
 import { Esferas, Gorro, Guirnalda, Nieve } from "./components/Navidad";
 import { Cuenta, Exito, MisCitas, Pago } from "./components/Pago";
 import { Barra, completa, Cortes, Dias, Grilla, Resumen, type Seleccion } from "./components/Reserva";
@@ -91,6 +92,7 @@ export function App() {
               <h1>Separa tu corte</h1>
               <p className="hero-sub">Elige tu corte, el día y la hora. Te atiende el barbero que esté libre. Todos los días en el Mercado Santa Rosa, Tacna.</p>
               <p className="promo"><strong>10% de descuento</strong> por reservar desde aquí</p>
+              <Instalar variante="tarjeta" />
               {adornos && <p className="felices">¡Felices fiestas! Luce bien en Navidad y Año Nuevo.</p>}
             </section>
 

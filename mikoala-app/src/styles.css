@@ -207,7 +207,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-a
 }
 
 /* Hoja (diálogo) */
-.hoja {
+.hoja { text-align: left;
   border: 1px solid var(--linea); background: var(--fondo-2); color: var(--texto); padding: 0;
   width: min(520px, 100%); max-width: 100%; max-height: 92vh; border-radius: 18px;
 }
@@ -398,3 +398,15 @@ label.campo span { display: block; margin-bottom: 5px; }
 .subir.listo { border-style: solid; }
 .centro { text-align: center; }
 .btn-wa { display: inline-flex !important; align-items: center; justify-content: center; gap: 10px; }
+
+/* ---------- Instalar app ---------- */
+.instalar-tarjeta {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: left;
+  margin: 16px auto 0; max-width: 460px; padding: 12px; border-radius: 16px;
+  background: var(--tarjeta); border: 1px solid var(--linea);
+}
+.instalar-tarjeta img { border-radius: 12px; }
+.instalar-tarjeta b { display: block; color: var(--crema); }
+.instalar-tarjeta span { font-size: 13px; color: var(--suave); line-height: 1.35; display: block; }
+.instalar-tarjeta .btn-oro { padding: 10px 16px; min-height: 44px; font-size: 16px; }
+.pasos-ios svg { vertical-align: -3px; color: #4ea1ff; }
