@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Aviso } from "./components/Aviso";
-import { barberoActivo, IngresoBarbero, PanelBarbero, salirBarbero } from "./components/Barbero";
+import { IngresoBarbero, PanelBarbero } from "./components/Barbero";
+import { barberoActivo, salirBarbero } from "./lib/backend";
 import { Hoja } from "./components/Hoja";
 import { Ingreso } from "./components/Ingreso";
 import { Esferas, Gorro, Guirnalda, Nieve } from "./components/Navidad";
@@ -25,6 +26,7 @@ export function App() {
   const [ventana, setVentana] = useState<Ventana | null>(null);
   const [tituloIngreso, setTituloIngreso] = useState("Ingresa para reservar");
   const cerrar = useCallback(() => setVentana(null), []);
+  const salir = useCallback(() => { salirBarbero(); setModoBarbero(false); scrollTo(0, 0); }, []);
   const adornos = !db.sinAdornos;
 
   const reservar = () => {
@@ -44,7 +46,7 @@ export function App() {
     hoja = (
       <Hoja titulo={titulo} onCerrar={cerrar}>
         {ventana.tipo === "ingreso" && <Ingreso setTitulo={setTituloIngreso} onListo={() => setVentana(ventana.luego ? { tipo: ventana.luego } : null)} />}
-        {ventana.tipo === "pago" && <Pago sel={sel}
+        {ventana.tipo === "pago" && usuario && <Pago sel={sel}
           onPagado={(id) => { setSel({ ...sel, hora: null, barbero: null }); setVentana({ tipo: "exito", id }); }}
           onOcupado={() => { setSel({ ...sel, hora: null, barbero: null }); cerrar(); aviso("Ese horario se acaba de ocupar. Elige otro, por favor."); }} />}
         {ventana.tipo === "exito" && <Exito id={ventana.id} onCerrar={cerrar} />}
@@ -77,7 +79,7 @@ export function App() {
 
       <main>
         {modoBarbero ? (
-          <PanelBarbero onSalir={() => { salirBarbero(); setModoBarbero(false); scrollTo(0, 0); }} />
+          <PanelBarbero onSalir={salir} />
         ) : (
           <>
             <section className="hero">

@@ -45,7 +45,7 @@ export function Dias({ sel, set }: { sel: Seleccion; set: Set }) {
             <span className="sem">{i === 0 ? "Hoy" : i === 1 ? "Mañana" : diaCorto(f)}</span>
             <span className="n">{deIso(f).getDate()}</span>
             <span className="mes">{mesCorto(f)}</span>
-            <span className={`libres${n === 0 ? " cero" : n <= 4 ? " pocos" : ""}`}>{n === 0 ? "Lleno" : `${n} libres`}</span>
+            <span className={`libres${db.cargando ? " cero" : n === 0 ? " cero" : n <= 4 ? " pocos" : ""}`}>{db.cargando ? "…" : n === 0 ? "Lleno" : `${n} libres`}</span>
           </button>
         );
       })}
@@ -61,12 +61,13 @@ export function Grilla({ sel, set }: { sel: Seleccion; set: Set }) {
     <>
       <p className="hint">
         {h ? <><b>{mayus(fechaLarga(f))}</b>: atendemos de {horaCorta(h.abre)} a {horaCorta(h.cierra)}.{" "}
-          {n ? <>Quedan <b>{n}</b> horarios libres.</> : "Ya no quedan horarios libres; prueba otro día."}</> : null}
+          {db.cargando ? "Cargando horarios…" : n ? <>Quedan <b>{n}</b> horarios libres.</> : "Ya no quedan horarios libres; prueba otro día."}</> : null}
       </p>
       <div className="leyenda" aria-hidden="true">
         <span><i className="dot libre" />Libre</span><span><i className="dot ocupado" />Ocupado</span><span><i className="dot tuya" />Tu cita</span>
       </div>
-      <div className="grilla-wrap">
+      {db.sinConexion && <p className="error" role="alert">No pudimos cargar los horarios. Revisa tu internet; lo intentaremos de nuevo solos.</p>}
+      <div className={`grilla-wrap${db.cargando ? " cargando" : ""}`} aria-busy={db.cargando || undefined}>
         <table className="grilla">
           <caption className="sr-only">Horarios del {fechaLarga(f)} por barbero</caption>
           <thead><tr><th scope="col">Hora</th>{CONFIG.barberos.map((b) => <th key={b.id} scope="col">{b.nombre}</th>)}</tr></thead>

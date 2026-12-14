@@ -7,7 +7,13 @@ export interface Barbero { id: string; nombre: string }
 export interface Horario { abre: number; cierra: number }
 
 export const CONFIG = {
+  // Dirección de la base de datos en Google Sheets (la URL de la "Aplicación web" de Apps Script, termina en /exec).
+  // Si está vacía, la app funciona en modo de prueba y guarda todo solo en el teléfono.
+  apiUrl: "",
+
   whatsapp: "51964335238",
+  // A dónde yapean los clientes.
+  yape: { numero: "964 335 238", titular: "Mikoala Barber Shop" },
   descuentoApp: 0.1, // 10 % por reservar desde la app
   duracionMinutos: 60, // cada cita dura 1 hora
   diasVisibles: 14, // días hacia adelante que se pueden reservar
@@ -36,10 +42,6 @@ export const CONFIG = {
     6: { abre: 9, cierra: 21 },
   } as Record<number, Horario | undefined>,
 
-  // Huella (SHA-256) de la clave de barberos. La clave no se guarda en texto.
-  // Para cambiarla: calcula el SHA-256 de "mikoala:" + nueva clave y pégalo aquí.
-  claveBarberoSha256: "98bdc969d620a06cb7820c684467fd00e4493eb1c1d27ea07216d7e724c1eae8",
-
-  // Solo versión de prueba: marca algunos horarios como ocupados para que se vea un día real. 0 = apagado.
+  // Solo en modo de prueba: marca algunos horarios como ocupados para que se vea un día real. 0 = apagado.
   ocupacionDemo: 0.35,
 };
