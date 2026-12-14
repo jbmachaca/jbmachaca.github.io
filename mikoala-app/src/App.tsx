@@ -7,7 +7,7 @@ import { Ingreso } from "./components/Ingreso";
 import { Esferas, Gorro, Guirnalda, Nieve } from "./components/Navidad";
 import { Cuenta, Exito, MisCitas, Pago } from "./components/Pago";
 import { Barra, completa, Cortes, Dias, Grilla, Resumen, type Seleccion } from "./components/Reserva";
-import { aviso, cambiar, getDB, libresDe, listaDias, useDB } from "./lib/datos";
+import { aviso, cambiar, getDB, libresDe, listaDias, REMOTO, useDB } from "./lib/datos";
 
 type Ventana =
   | { tipo: "ingreso"; luego: "pago" | "citas" | null }
@@ -122,7 +122,7 @@ export function App() {
               {adornos ? "Quitar adornos navideños" : "Poner adornos navideños"}
             </button>
           </p>
-          <p className="demo-nota">Versión de prueba: las cuentas, los pagos y las citas se guardan solo en este teléfono. No se cobra nada.</p>
+          {!REMOTO && <p className="demo-nota">Modo de prueba: las cuentas y las citas se guardan solo en este teléfono.</p>}
         </footer>
       </main>
 
