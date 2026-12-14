@@ -58,7 +58,7 @@ export function refrescar(): Promise<void> {
 }
 if (REMOTO) {
   refrescar();
-  setInterval(() => { if (!document.hidden) refrescar(); }, 45_000);
+  setInterval(() => { if (!document.hidden) refrescar(); }, 120_000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
 }
 

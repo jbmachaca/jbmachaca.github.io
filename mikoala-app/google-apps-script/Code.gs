@@ -82,12 +82,17 @@ function doPost(e) {
 var ACCIONES = {
   /** Horarios ocupados de los próximos días (sin datos personales). */
   ocupados: function () {
+    // Se guarda en memoria unos segundos para aguantar a mucha gente mirando a la vez.
+    var cache = CacheService.getScriptCache(), guardado = cache.get("ocupados");
+    if (guardado) return JSON.parse(guardado);
     var hoy = hoy_(), hasta = sumarDias_(hoy, NEGOCIO.diasVisibles);
     var citas = filas_("Citas").filter(function (c) { return c.estado !== "cancelada" && c.fecha >= hoy && c.fecha <= hasta; })
       .map(function (c) { return { f: c.fecha, h: Number(c.hora), b: c.barbero }; });
     var bloq = filas_("Bloqueos").filter(function (b) { return b.fecha >= hoy && b.fecha <= hasta; })
       .map(function (b) { return { f: b.fecha, h: Number(b.hora), b: b.barbero }; });
-    return { citas: citas, bloqueos: bloq };
+    var res = { citas: citas, bloqueos: bloq };
+    cache.put("ocupados", JSON.stringify(res), 30);
+    return res;
   },
 
   existe: function (r) { return { existe: !!cliente_(email_(r.email)) }; },
@@ -172,7 +177,7 @@ var ACCIONES = {
       var hp = hoja_("Pagos"), fila = buscarFila_(hp, 0, pago.id);
       if (fila) hp.getRange(fila, COLUMNAS.Pagos.indexOf("comprobante") + 1).setValue(pago.comprobante);
     } catch (e) { /* si Drive falla, la cita igual queda */ }
-    avisarCita_(cita, pago);
+    // Sin correos por reserva: el aviso llega por WhatsApp y así el cupo diario de correos queda para los códigos.
     return publica_(cita, pago);
   },
 
@@ -355,25 +360,15 @@ function publica_(c, p) {
     precio: Number(c.precio), total: Number(c.total), estado: c.estado, creada: c.creada,
     pago: p ? "Yape" + (p.operacion ? " op. " + p.operacion : "") : "Yape", pagoEstado: p ? p.estado : "por-verificar", comprobante: p ? p.comprobante : "" };
 }
-function bloquear_() { var l = LockService.getScriptLock(); l.waitLock(20000); return l; }
+/** Candado para escribir sin pisarse. Cada escritura borra la copia en memoria de los horarios. */
+function bloquear_() {
+  var l = LockService.getScriptLock(); l.waitLock(20000);
+  CacheService.getScriptCache().remove("ocupados");
+  return { releaseLock: function () { CacheService.getScriptCache().remove("ocupados"); l.releaseLock(); } };
+}
 function hoy_() { return Utilities.formatDate(new Date(), NEGOCIO.zona, "yyyy-MM-dd"); }
 function ahora_() { return Utilities.formatDate(new Date(), NEGOCIO.zona, "yyyy-MM-dd HH:mm"); }
 function sumarDias_(f, n) {
   var p = f.split("-"), d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n));
   return Utilities.formatDate(d, "UTC", "yyyy-MM-dd");
-}
-function avisarCita_(c, p) {
-  try {
-    var corte = NEGOCIO.cortes[c.corte].nombre, barbero = NEGOCIO.barberos[c.barbero];
-    var pago = "Yape" + (p.operacion ? ", operación " + p.operacion : "") + " (captura por WhatsApp, por verificar)" +
-      (p.comprobante ? ' · <a href="' + p.comprobante + '">ver comprobante</a>' : "");
-    var cuerpo = "<p><b>" + c.id + "</b> · " + corte + " · " + c.fecha + " a las " + c.hora + ":00 con " + barbero + "</p>" +
-      "<p>Total: S/ " + Number(c.total).toFixed(2) + " · " + pago + "</p>";
-    MailApp.sendEmail({ to: c.email, name: NEGOCIO.nombre, subject: "Tu cita en Mikoala: " + c.fecha + " " + c.hora + ":00",
-      htmlBody: "<p>¡Hola " + c.nombre + "! Tu cita quedó reservada.</p><p><b>" + c.id + "</b> · " + corte + " · " + c.fecha + " a las " + c.hora +
-        ":00 con " + barbero + "</p><p>Total: S/ " + Number(c.total).toFixed(2) + " (Yape)</p><p>Mercado Santa Rosa, Tacna · WhatsApp +51 964 335 238</p>" });
-    var dueno = Session.getEffectiveUser().getEmail();
-    if (dueno) MailApp.sendEmail({ to: dueno, name: "Reservas Mikoala", subject: "Nueva cita: " + c.nombre + " · " + c.fecha + " " + c.hora + ":00",
-      htmlBody: cuerpo + "<p>Cliente: " + c.nombre + " · " + c.email + " · " + c.celular + "</p>" });
-  } catch (e) { /* si falla el correo, la cita igual queda guardada */ }
 }

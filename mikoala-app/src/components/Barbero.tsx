@@ -49,7 +49,7 @@ export function PanelBarbero({ onSalir }: { onSalir: () => void }) {
   useEffect(() => {
     cargar();
     if (!REMOTO) return;
-    const t = setInterval(() => { if (!document.hidden) cargar(); }, 30_000);
+    const t = setInterval(() => { if (!document.hidden) cargar(); }, 60_000);
     return () => clearInterval(t);
   }, [cargar]);
   // En modo de prueba la agenda sale directo de lo guardado en el teléfono.
